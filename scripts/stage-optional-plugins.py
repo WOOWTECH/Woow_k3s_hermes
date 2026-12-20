@@ -88,6 +88,26 @@ def manifest_version(path: Path) -> tuple[str, str]:
     return name.group(1), version.group(1)
 
 
+def verify_source_contract(source: Path, entry: dict) -> None:
+    """Verify reviewed runtime/host provenance before publishing a staging receipt."""
+    manifest_sha = entry.get("runtime_manifest_sha256")
+    lock_sha = entry.get("runtime_lock_sha256")
+    if manifest_sha or lock_sha:
+        if not (manifest_sha and lock_sha):
+            raise ValueError("reviewed runtime manifest pair must include both hashes")
+        verify_digest(source / "runtime/package.json", manifest_sha)
+        verify_digest(source / "runtime/package-lock.json", lock_sha)
+        manifest = json.loads((source / "runtime/package.json").read_text())
+        runtime_lock = json.loads((source / "runtime/package-lock.json").read_text())
+        version = manifest["version"]
+        if runtime_lock["version"] != version or entry["runtime"] != f"{version}-{lock_sha[:12]}":
+            raise ValueError("reviewed runtime pair does not match staged manifests")
+    for name, expected in entry.get("host_adapter_sha256", {}).items():
+        if name not in {"hermes", "dashboard_control.py", "profile_lifecycle.py", "resource_limits.py"}:
+            raise ValueError(f"unknown reviewed host adapter file: {name}")
+        verify_digest(source / "host" / name, expected)
+
+
 def stage(plugin: str, output: Path, supplied_archive: Path | None) -> None:
     lock = load_lock()
     try:
@@ -121,6 +141,7 @@ def stage(plugin: str, output: Path, supplied_archive: Path | None) -> None:
                 f"plugin manifest mismatch: expected {plugin} {entry['version']}, "
                 f"got {got_name} {got_version}"
             )
+        verify_source_contract(extracted, entry)
         receipt = {
             "plugin": plugin,
             "version": entry["version"],
@@ -134,6 +155,9 @@ def stage(plugin: str, output: Path, supplied_archive: Path | None) -> None:
             "enabled": False,
             "paired": False,
         }
+        for field in ("runtime_manifest_sha256", "runtime_lock_sha256", "host_adapter_sha256"):
+            if field in entry:
+                receipt[field] = entry[field]
         (extracted / "WOOWTECH-SOURCE-RECEIPT.json").write_text(
             json.dumps(receipt, indent=2) + "\n", encoding="utf-8"
         )

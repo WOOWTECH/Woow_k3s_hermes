@@ -4,7 +4,7 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 DIGEST=sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b
 
-grep -q '^version: 2.2.0$' "$ROOT/Chart.yaml"
+grep -q '^version: 2.2.1$' "$ROOT/Chart.yaml"
 grep -q '^appVersion: "0.23.6"$' "$ROOT/Chart.yaml"
 grep -q "v0.23.6@$DIGEST" "$ROOT/values.yaml"
 grep -q "v0.23.6@$DIGEST" "$ROOT/docker/Dockerfile.hermes-agent"

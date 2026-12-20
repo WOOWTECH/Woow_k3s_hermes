@@ -2,8 +2,11 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from pathlib import Path
 import subprocess
+import tarfile
+import tempfile
 import unittest
 
 import yaml
@@ -22,9 +25,9 @@ PH = (
 )
 
 
-def render(enabled: bool, instance: str = "adapter-test"):
+def render(enabled: bool, instance: str = "adapter-test", chart: Path = ROOT):
     command = [
-        "helm", "template", "adapter-test", str(ROOT), "-n", "adapter-test",
+        "helm", "template", "adapter-test", str(chart), "-n", "adapter-test",
         "--set", f"instance={instance}",
         "--set-string", PH,
     ]
@@ -36,6 +39,8 @@ def render(enabled: bool, instance: str = "adapter-test"):
 
 class PaseoHostAdapterContract(unittest.TestCase):
     def test_reviewed_files_are_byte_exact_and_auth_gated(self):
+        lock = json.loads((ROOT / "plugins/lock.json").read_text())["plugins"]["hermes-paseo"]
+        self.assertEqual(lock["host_adapter_sha256"], FILES)
         for name, expected in FILES.items():
             payload = (ROOT / "files" / "paseo-host" / name).read_bytes()
             self.assertEqual(hashlib.sha256(payload).hexdigest(), expected, name)
@@ -70,9 +75,19 @@ class PaseoHostAdapterContract(unittest.TestCase):
         )
         self.assertTrue(configmap["immutable"])
         self.assertEqual(set(configmap["data"]), set(FILES))
-        self.assertEqual(configmap["metadata"]["annotations"]["woowtech.io/source-commit"], "7b9c88d032672f688c88df222e384ce3bc1af2f2")
+        self.assertEqual(configmap["metadata"]["annotations"]["woowtech.io/source-commit"], "1636226611225372090017deb583e4c3c9607bc8")
+        annotations = configmap["metadata"]["annotations"]
+        self.assertEqual(annotations["woowtech.io/source-tag"], "v0.1.5-rc.4")
+        self.assertEqual(annotations["woowtech.io/source-version"], "0.1.5-rc.4")
+        self.assertEqual(annotations["woowtech.io/source-archive-sha256"], "84d9a8400d6ffeba0d411e214fadc692592c7c6e7531c8ff7ebe1ccba3713a52")
+        self.assertEqual(annotations["woowtech.io/runtime-version"], "0.11.2-r4-6ed7631fdc1b")
+        self.assertEqual(annotations["woowtech.io/runtime-package-sha256"], "5f91a066446222888afb2754c61a32f62bc2bd3befc4943a97eebdd06e5c6b54")
+        self.assertEqual(annotations["woowtech.io/runtime-lock-sha256"], "6ed7631fdc1bcceb45c5e58602d223c2c29f981b1a07decbd5f469f614bbd380")
         for name, expected in FILES.items():
             self.assertEqual(hashlib.sha256(configmap["data"][name].encode()).hexdigest(), expected, name)
+        for field, name in (("host-wrapper", "hermes"), ("dashboard-control", "dashboard_control.py"),
+                            ("profile-lifecycle", "profile_lifecycle.py"), ("resource-limits", "resource_limits.py")):
+            self.assertEqual(annotations[f"woowtech.io/{field}-sha256"], FILES[name])
         deployment = next(doc for doc in documents if doc["kind"] == "Deployment" and doc["metadata"]["name"] == "adapter-test")
         pod = deployment["spec"]["template"]["spec"]
         volume = next(volume for volume in pod["volumes"] if volume["name"] == "hermes-paseo-host")
@@ -89,6 +104,20 @@ class PaseoHostAdapterContract(unittest.TestCase):
         rendered = yaml.safe_dump_all(documents)
         self.assertNotIn("plugins install", rendered)
         self.assertNotIn("plugins enable", rendered)
+
+    def test_packaged_chart_retains_lock_payloads_and_rendered_provenance(self):
+        with tempfile.TemporaryDirectory(prefix="hermes-chart-rc4-") as directory:
+            subprocess.run(["helm", "package", str(ROOT), "--destination", directory],
+                           check=True, capture_output=True, text=True)
+            packages = list(Path(directory).glob("hermes-*.tgz"))
+            self.assertEqual(len(packages), 1)
+            with tarfile.open(packages[0]) as package:
+                self.assertEqual(json.load(package.extractfile("hermes/plugins/lock.json")),
+                                 json.loads((ROOT / "plugins/lock.json").read_text()))
+                for name in FILES:
+                    self.assertEqual(package.extractfile("hermes/files/paseo-host/" + name).read(),
+                                     (ROOT / "files/paseo-host" / name).read_bytes())
+            self.assertEqual(render(True, chart=packages[0]), render(True))
 
     def test_long_instance_names_retain_unique_instance_and_hash_suffix(self):
         shared = "a" * 61

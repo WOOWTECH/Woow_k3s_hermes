@@ -24,29 +24,46 @@ class PluginReleaseContract(unittest.TestCase):
         self.assertEqual(LOCK["hermes"]["version"], "0.23.6")
         self.assertEqual(LOCK["hermes"]["commit"], "a6d60eda2aa6d0bf59189a79647ca8e35600a141")
         paseo = LOCK["plugins"]["hermes-paseo"]
-        self.assertEqual(paseo["version"], "0.1.5-rc.3")
-        self.assertEqual(paseo["commit"], "7b9c88d032672f688c88df222e384ce3bc1af2f2")
-        self.assertEqual(paseo["runtime"], "0.11.2-r3-523d451cc096")
+        self.assertEqual(paseo["version"], "0.1.5-rc.4")
+        self.assertEqual(paseo["commit"], "1636226611225372090017deb583e4c3c9607bc8")
+        self.assertEqual(paseo["runtime"], "0.11.2-r4-6ed7631fdc1b")
+        self.assertEqual(paseo["tag"], "v0.1.5-rc.4")
+        self.assertEqual(paseo["archive_sha256"], "84d9a8400d6ffeba0d411e214fadc692592c7c6e7531c8ff7ebe1ccba3713a52")
+        self.assertEqual(paseo["runtime_manifest_sha256"], "5f91a066446222888afb2754c61a32f62bc2bd3befc4943a97eebdd06e5c6b54")
+        self.assertEqual(paseo["runtime_lock_sha256"], "6ed7631fdc1bcceb45c5e58602d223c2c29f981b1a07decbd5f469f614bbd380")
         self.assertNotIn("0.17.4", paseo["runtime"])
         omni = LOCK["plugins"]["hermes-omnigent"]
         self.assertEqual(omni["version"], "0.1.0-rc.21")
         self.assertEqual(omni["commit"], "84e0c41ce91594908a53c91fcff09123ca92f626")
 
-    def make_archive(self, path: Path, plugin: str, version: str) -> str:
-        payload = f"name: {plugin}\nversion: {version}\n".encode()
+    def make_archive(self, path: Path, plugin: str, version: str) -> dict:
+        files = {
+            "plugin.yaml": f"name: {plugin}\nversion: {version}\n".encode(),
+            "runtime/package.json": b'{"version":"0.11.2-r4"}',
+            "runtime/package-lock.json": b'{"version":"0.11.2-r4","lockfileVersion":3}',
+            "host/hermes": b"synthetic reviewed launcher\n",
+        }
         with tarfile.open(path, "w:gz") as archive:
-            info = tarfile.TarInfo("source/plugin.yaml")
-            info.size = len(payload)
-            archive.addfile(info, io.BytesIO(payload))
-        return hashlib.sha256(path.read_bytes()).hexdigest()
+            for name, payload in files.items():
+                info = tarfile.TarInfo("source/" + name)
+                info.size = len(payload)
+                archive.addfile(info, io.BytesIO(payload))
+        lock_sha = hashlib.sha256(files["runtime/package-lock.json"]).hexdigest()
+        return {
+            "archive_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+            "runtime_manifest_sha256": hashlib.sha256(files["runtime/package.json"]).hexdigest(),
+            "runtime_lock_sha256": lock_sha,
+            "runtime": "0.11.2-r4-" + lock_sha[:12],
+            "host_adapter_sha256": {"hermes": hashlib.sha256(files["host/hermes"]).hexdigest()},
+        }
 
     def test_stages_without_profile_mutation_or_enablement(self):
         with tempfile.TemporaryDirectory() as directory:
             temp = Path(directory)
             archive = temp / "source.tar.gz"
-            digest = self.make_archive(archive, "hermes-paseo", "0.1.5-rc.3")
+            fixture = self.make_archive(archive, "hermes-paseo", "0.1.5-rc.4")
             data = json.loads(json.dumps(LOCK))
-            data["plugins"]["hermes-paseo"]["archive_sha256"] = digest
+            data["plugins"]["hermes-paseo"].update(fixture)
             original_loader = MODULE.load_lock
             MODULE.load_lock = lambda: data
             try:
@@ -56,12 +73,40 @@ class PluginReleaseContract(unittest.TestCase):
                 self.assertFalse(receipt["installed"])
                 self.assertFalse(receipt["enabled"])
                 self.assertFalse(receipt["paired"])
+                for field in ("runtime", "runtime_manifest_sha256", "runtime_lock_sha256", "host_adapter_sha256"):
+                    self.assertEqual(receipt[field], fixture[field])
                 with self.assertRaisesRegex(ValueError, "refusing to overwrite"):
                     MODULE.stage("hermes-paseo", output, archive)
                 with self.assertRaisesRegex(ValueError, "live Hermes profile path"):
                     MODULE.stage("hermes-paseo", temp / "plugins" / "hermes-paseo", archive)
             finally:
                 MODULE.load_lock = original_loader
+
+    def test_rejects_misrepresented_runtime_pair_or_source_hash_before_receipt(self):
+        cases = (
+            {"runtime": "0.11.2-r3-523d451cc096"},
+            {"runtime_manifest_sha256": "0" * 64},
+            {"runtime_lock_sha256": "0" * 64},
+            {"runtime_lock_sha256": None},
+            {"host_adapter_sha256": {"hermes": "0" * 64}},
+        )
+        for change in cases:
+            with self.subTest(change=change), tempfile.TemporaryDirectory() as directory:
+                temp = Path(directory)
+                archive = temp / "source.tar.gz"
+                fixture = self.make_archive(archive, "hermes-paseo", "0.1.5-rc.4")
+                data = json.loads(json.dumps(LOCK))
+                data["plugins"]["hermes-paseo"].update(fixture)
+                data["plugins"]["hermes-paseo"].update(change)
+                original_loader = MODULE.load_lock
+                MODULE.load_lock = lambda: data
+                try:
+                    output = temp / "rejected"
+                    with self.assertRaises(ValueError):
+                        MODULE.stage("hermes-paseo", output, archive)
+                    self.assertFalse(output.exists(), "failed verification must not publish staged source/receipt")
+                finally:
+                    MODULE.load_lock = original_loader
 
 
 if __name__ == "__main__":

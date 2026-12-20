@@ -296,6 +296,9 @@ jobs:
           python3 tests/upgrade-values-contract.py
           python3 scripts/stage-optional-plugins.py --list
 
+      - name: Published optional-plugin archive and canonical host contract
+        run: python3 tests/plugin-archive-contract.py
+
   runtime-image:
     name: Pinned runtime (${{ matrix.arch }})
     strategy:
