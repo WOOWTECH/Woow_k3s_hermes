@@ -1,14 +1,14 @@
 # =============================================================
 # Hermes Agent Custom Image
-# Base: immutable public Hermes Agent v0.22.5 (s6-overlay)
+# Base: immutable public Hermes Agent v0.23.6 (s6-overlay)
 # Adds: CLI tools + Chromium/Playwright (no kubectl/psql)
 # User: managed by s6-overlay (HERMES_UID env)
 #
 # Build:
-#   docker build -t hermes-agent-custom:0.22.5-woow1 \
+#   docker build -t hermes-agent-custom:0.23.6-woow1 \
 #     -f Dockerfile.hermes-agent .
 # =============================================================
-ARG HERMES_BASE_IMAGE=docker.io/nousresearch/hermes-agent:v0.22.5@sha256:9c5561579f3ffdf333401797094ac3a743738d6c25d40f4331c7bf77b694238d
+ARG HERMES_BASE_IMAGE=docker.io/nousresearch/hermes-agent:v0.23.6@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b
 FROM ${HERMES_BASE_IMAGE}
 
 USER root

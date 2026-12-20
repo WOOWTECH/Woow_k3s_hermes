@@ -184,7 +184,7 @@ sequenceDiagram
 
 ```mermaid
 graph BT
-    BASE["nousresearch/hermes-agent:v0.22.5@sha256<br/>(s6-overlay, pinned public runtime)"]
+    BASE["nousresearch/hermes-agent:v0.23.6@sha256<br/>(s6-overlay, pinned public runtime)"]
     L1["Layer 1: apt packages<br/>jq, fd, rsync, mosh, git-lfs, nmap, imagemagick"]
     L2["Layer 2: Binary downloads<br/>yq v4.44.6, cloudflared, gh CLI v2.73"]
     L3["Layer 3: Google Cloud SDK<br/>gcloud, gsutil, bq"]
@@ -223,7 +223,7 @@ graph LR
 
 | Component | Image | Port | Purpose | Chart Template |
 |-----------|-------|------|---------|----------------|
-| **Hermes Agent** | `nousresearch/hermes-agent:v0.22.5@sha256:9c556…238d` | 8642 (Gateway), 9119 (Dashboard + /chat TUI) | AI engine, tool execution, Gateway API, Dashboard with xterm.js chat TUI | `templates/hermes-deployment.yaml` |
+| **Hermes Agent** | `nousresearch/hermes-agent:v0.23.6@sha256:0baca…579b` | 8642 (Gateway), 9119 (Dashboard + /chat TUI) | AI engine, tool execution, Gateway API, Dashboard with xterm.js chat TUI | `templates/hermes-deployment.yaml` |
 | **Browser Terminal** | `ubuntu:24.04` + ttyd 1.7.7 | 7681 | Browser-based TUI — kubectl exec into hermes-agent shell | `templates/terminal.yaml` |
 | **PostgreSQL** | `postgres:15` | 5432 | Data persistence (conversations, memory, settings) | `templates/postgresql-deployment.yaml` |
 | **Redis** | `redis:7-alpine` | 6379 | Cache, session state | `templates/redis-deployment.yaml` |
@@ -510,10 +510,10 @@ helm template hermes . -n hermes -f my-values.yaml \
 helm diff upgrade hermes . -n hermes -f my-values.yaml   # if helm-diff plugin installed
 ```
 
-### Hermes 0.22.5 upgrade and optional plugins
+### Hermes 0.23.6 upgrade and optional plugins
 
-Chart 2.1.0 selects the public upstream runtime
-`nousresearch/hermes-agent:v0.22.5` by immutable digest. It does not select or
+Chart 2.2.0 selects the public upstream runtime
+`nousresearch/hermes-agent:v0.23.6` by immutable digest. It does not select or
 reproduce the private PaaS derivative. Before upgrading an existing release,
 export and review its values, then pass that file back explicitly so PVC names,
 credentials references, domains, sidecars, and instance-specific settings stay
@@ -523,8 +523,14 @@ unchanged:
 helm get values hermes -n hermes -o yaml > hermes-existing-values.yaml
 helm diff upgrade hermes . -n hermes -f hermes-existing-values.yaml \
   --set-string placeholders.DOMAIN="$DOMAIN" \
-  --set-string placeholders.DASHBOARD_PASSWORD="$DASHPASS"
+  --set-string placeholders.DASHBOARD_PASSWORD="$DASHPASS" \
+  --set-string hermes.image.repository=docker.io/nousresearch/hermes-agent \
+  --set-string hermes.image.tag=v0.23.6@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b
 ```
+
+An exported image pin wins over the new default; select the new pin explicitly
+only after reviewing that instance. See the migration guide for backup/restore,
+rollback, and notification acceptance gates.
 
 Exact optional plugin sources are recorded in `plugins/lock.json`. Staging is
 explicit and does not access a Hermes profile:
@@ -544,28 +550,29 @@ install instructions. Never replace `$HERMES_HOME/plugins` wholesale; preserve
 and pairing state. Neither plugin is auto-enabled or paired by this chart.
 Paseo is locked to plugin `0.1.5-rc.3` with runtime
 `0.11.2-r3-523d451cc096`; Paseo `0.17.4` is not a compatible runtime substitute.
-See the [0.22.5 migration guide](docs/migration/2026-11-26-hermes-0.22.5.md).
+See the [0.23.6 migration guide](docs/migration/2026-12-20-hermes-0.23.6.md).
 
 #### Opt-in Agent Connect host compatibility
 
-Vanilla Hermes 0.22.5 does not include the authenticated
+Vanilla Hermes 0.23.6 does not include the authenticated
 `/api/hermes-paseo-host` adapter required by Paseo rc.3. Enable the reviewed
-four-file adapter only on an image that retains the upstream 0.22.5 paths:
+four-file adapter only on an image that retains the upstream 0.23.6 paths:
 
 ```yaml
 hermes:
   image:
     repository: docker.io/nousresearch/hermes-agent
-    tag: "v0.22.5@sha256:9c5561579f3ffdf333401797094ac3a743738d6c25d40f4331c7bf77b694238d"
+    tag: "v0.23.6@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b"
     pullPolicy: IfNotPresent
   paseoHostAdapter:
     enabled: true
     publicUrl: https://hermes.example.com
 ```
 
-This renders an immutable, content-addressed ConfigMap containing the exact
-rc.3 `host/hermes`, `dashboard_control.py`, `profile_lifecycle.py`, and
-`resource_limits.py`. Kubernetes projects all four as mode `0555`; the adapter
+This renders an immutable, content-addressed ConfigMap containing the rc.3
+`dashboard_control.py`, `profile_lifecycle.py`, and
+`resource_limits.py`, plus a CLI wrapper adapted for native 0.23.6 bootstrap
+and `--run-module` execution. Kubernetes projects all four as mode `0555`; the adapter
 directory and `/opt/hermes/.venv/bin/hermes` subPath are read-only. The wrapper
 uses `/opt/hermes/.venv/bin/python`, `/command/s6-svstat`, and
 `/run/service/dashboard`, rejects starting Dashboard as root, and registers the
@@ -695,8 +702,8 @@ The custom Dockerfile (`docker/Dockerfile.hermes-agent`) extends the base image 
 ./docker/build-image.sh
 
 # Push to registry
-docker tag docker.io/woowtech/hermes-agent-custom:0.22.5-woow1 <registry>/hermes-agent-custom:0.22.5-woow1
-docker push <registry>/hermes-agent-custom:0.22.5-woow1
+docker tag docker.io/woowtech/hermes-agent-custom:0.23.6-woow1 <registry>/hermes-agent-custom:0.23.6-woow1
+docker push <registry>/hermes-agent-custom:0.23.6-woow1
 ```
 
 ### What's Added vs Base Image

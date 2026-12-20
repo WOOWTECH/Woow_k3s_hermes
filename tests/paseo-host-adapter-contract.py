@@ -10,7 +10,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = {
-    "hermes": "4ce75929789b63d098b8f19b489d9b6bb508b29d3f896aa2d1fc73622ca96bc8",
+    "hermes": "5f21791f51db6a44233e4817cf7cfe733b7851e08dcc6c99dddcfc59918e8bf1",
     "dashboard_control.py": "542cb4cd394b6c1b068723dd68cb16cdb98a77f4e7147aab3632ae8f6968d01e",
     "profile_lifecycle.py": "3768bc96572512eb8040231641fe16d39611dd9e8b16153c79d31584c0ab1b55",
     "resource_limits.py": "2195c5b2c5a88f6ddc81c24fe606b6a1911b1d7a2be6f48cc7eb86350f37512d",

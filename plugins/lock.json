@@ -1,8 +1,9 @@
 {
   "schema_version": 1,
   "hermes": {
-    "version": "0.22.5",
-    "image": "docker.io/nousresearch/hermes-agent:v0.22.5@sha256:9c5561579f3ffdf333401797094ac3a743738d6c25d40f4331c7bf77b694238d"
+    "version": "0.23.6",
+    "image": "docker.io/nousresearch/hermes-agent:v0.23.6@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b",
+    "commit": "a6d60eda2aa6d0bf59189a79647ca8e35600a141"
   },
   "plugins": {
     "hermes-paseo": {
@@ -12,7 +13,7 @@
       "commit": "7b9c88d032672f688c88df222e384ce3bc1af2f2",
       "archive_sha256": "dc1a49760a1e98e19b6626fae22200ea65e021fc6a47bbf14edc1131036eb1bf",
       "runtime": "0.11.2-r3-523d451cc096",
-      "notes": "Hermes 0.22.5 compatible; Paseo 0.17.4 is not a compatible runtime substitute."
+      "notes": "Retained immutable source/runtime lock. Host compatibility tested separately for Hermes 0.23.6; notifications and physical-device delivery require parent acceptance. Paseo 0.17.4 is not a compatible runtime substitute."
     },
     "hermes-omnigent": {
       "repository": "WOOWTECH/hermes-omnigent-plugin",

@@ -10,8 +10,8 @@ DOCKERFILE="${SCRIPT_DIR}/Dockerfile.hermes-agent"
 
 REGISTRY="${REGISTRY:-docker.io}"
 IMAGE_NAME="${IMAGE_NAME:-woowtech/hermes-agent-custom}"
-TAG="${TAG:-0.22.5-woow1}"
-HERMES_BASE_IMAGE="${HERMES_BASE_IMAGE:-docker.io/nousresearch/hermes-agent:v0.22.5@sha256:9c5561579f3ffdf333401797094ac3a743738d6c25d40f4331c7bf77b694238d}"
+TAG="${TAG:-0.23.6-woow1}"
+HERMES_BASE_IMAGE="${HERMES_BASE_IMAGE:-docker.io/nousresearch/hermes-agent:v0.23.6@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b}"
 FULL_IMAGE="${REGISTRY}/${IMAGE_NAME}:${TAG}"
 
 echo "============================================================"
