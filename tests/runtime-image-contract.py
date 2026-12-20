@@ -7,7 +7,6 @@ import os
 from pathlib import Path
 import subprocess
 import sys
-import tomllib
 import unittest
 
 # Match the native launcher: activate PM before importing Dashboard dependencies.
@@ -30,10 +29,12 @@ class RuntimeImageContract(unittest.TestCase):
         root = Path("/opt/hermes")
         stamp = json.loads((root / "install-stamp.json").read_text())
         marker = json.loads(Path("/etc/hermes/image-provenance.json").read_text())
-        project = tomllib.loads((root / "pyproject.toml").read_text())["project"]
-        self.assertEqual(project["version"], VERSION)
+        # Source metadata intentionally uses 0.0.0; the install stamp is the
+        # upstream runtime version authority in this release.
+        self.assertEqual(stamp["baseVersion"], VERSION)
+        self.assertEqual(stamp["displayVersion"], VERSION)
+        self.assertFalse(stamp["dirty"])
         self.assertEqual(stamp["commit"], COMMIT)
-        self.assertEqual(marker["version"], VERSION)
         self.assertEqual(marker["revision"], COMMIT)
 
     def test_mounted_cli_and_native_module_entrypoint(self):

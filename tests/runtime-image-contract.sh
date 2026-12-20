@@ -10,6 +10,6 @@ docker run --rm --network none --user 1000:1000 \
   --mount "type=bind,source=$ROOT,target=/chart,readonly" \
   --mount "type=bind,source=$ROOT/files/paseo-host,target=/opt/hermes-paseo-dashboard-control,readonly" \
   --mount "type=bind,source=$ROOT/files/paseo-host/hermes,target=/opt/hermes/libexec/hermes,readonly" \
-  --env HERMES_HOME=/opt/data --env PYTHONDONTWRITEBYTECODE=1 \
+  --env HOME=/opt/data --env HERMES_HOME=/opt/data --env PYTHONDONTWRITEBYTECODE=1 \
   --entrypoint /opt/hermes/.venv/bin/python \
   "$IMAGE" -P /chart/tests/runtime-image-contract.py
