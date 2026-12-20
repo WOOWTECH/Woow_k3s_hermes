@@ -98,7 +98,7 @@ hermes:
     # Public standalone runtime, independently pinned from the private PaaS
     # derivative. Keep tag + digest together: templates concatenate
     # repository:tag, producing a valid OCI reference.
-    tag: "v0.22.5@sha256:9c5561579f3ffdf333401797094ac3a743738d6c25d40f4331c7bf77b694238d"
+    tag: "v0.23.6@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b"
     pullPolicy: IfNotPresent
   # Optional Agent Connect host adapter for hermes-paseo v0.1.5-rc.3.
   # Disabled by default. When enabled, the chart mounts the four reviewed host
@@ -200,7 +200,12 @@ hermes:
   # Raw env list for the hermes-agent container (rendered as-is under
   # `env:`). A list, not a map, so order and duplicate-name quirks in the
   # original manifests can be reproduced exactly where it matters.
+  # A custom/saved hermes.env replaces this whole list. Include the bootstrap
+  # entry explicitly when that instance should seed fresh-volume run intent.
   env:
+    # Native create-only seed: existing gateway_state.json (including an
+    # operator's stopped intent) always wins on subsequent boots.
+    - {name: HERMES_GATEWAY_BOOTSTRAP_STATE, value: "running"}
     - {name: HERMES_DASHBOARD, value: "1"}
     - {name: HERMES_DASHBOARD_INSECURE, value: "1"}
     - {name: HERMES_UID, value: "1000"}
@@ -214,7 +219,9 @@ hermes:
     - name: MINIMAX_API_KEY
       valueFrom: {secretKeyRef: {name: __INSTANCE__-secrets, key: MINIMAX_API_KEY}}
     - {name: PLAYWRIGHT_BROWSERS_PATH, value: /opt/data/playwright-browsers}
-    - {name: PATH, value: "/opt/data/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/google-cloud-sdk/bin"}
+    # Keep the native privilege-drop shim and venv available to s6 services;
+    # startup must not depend on a racing postStart-created symlink.
+    - {name: PATH, value: "/opt/hermes/bin:/opt/hermes/.venv/bin:/opt/data/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/google-cloud-sdk/bin"}
     - {name: HERMES_DASHBOARD_TUI, value: "1"}
     - {name: HERMES_TUI_DIR, value: /opt/data/ui-tui}
   # Shell script run as the container's postStart lifecycle hook. Empty

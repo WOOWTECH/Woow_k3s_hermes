@@ -2,6 +2,26 @@
 
 All notable changes to the WoowTech Hermes Agent deployment package.
 
+## [2.2.0] - 2026-12-20 — Hermes 0.23.6 standalone runtime
+
+- Pin the public multi-architecture `v0.23.6` image by index digest and record
+  upstream commit `a6d60eda2aa6d0bf59189a79647ca8e35600a141` in the release lock.
+- Align Chart appVersion and the optional custom-image build defaults.
+- Seed fresh-volume gateway run intent through native
+  `HERMES_GATEWAY_BOOTSTRAP_STATE=running`, preserving persisted stopped intent
+  and wholesale env overrides. Document explicit adoption for saved env lists.
+- Retain native shim/venv directories in the default PATH so s6 startup can
+  resolve `hermes` without racing the historical postStart symlink.
+- Preserve native `--run-module` execution and bootstrap PM before Dashboard
+  imports in the optional host wrapper. Host modules and plugin source/runtime
+  locks remain at their reviewed immutable versions.
+- Add image provenance and host auth behavior checks on amd64/arm64 CI, native
+  launcher regressions, and renders checking saved values, PVCs and Secrets.
+- Extend both image checks through actual s6 boot: fresh chart/adapter starts,
+  seed omission regression and byte-identical stopped intent across restarts.
+- Document one-at-a-time upgrade rehearsal, identity/notification acceptance,
+  explicit existing-image overrides, and data-compatible rollback requirements.
+
 ## [2.1.0] - 2026-11-26 — Hermes 0.22.5 reproducible standalone runtime
 
 ### Changed

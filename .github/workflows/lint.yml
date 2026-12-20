@@ -292,4 +292,29 @@ jobs:
           bash tests/runtime-release-contract.sh
           python3 tests/plugin-release-contract.py
           python3 tests/paseo-host-adapter-contract.py
+          python3 tests/native-launcher-contract.py
+          python3 tests/upgrade-values-contract.py
           python3 scripts/stage-optional-plugins.py --list
+
+  runtime-image:
+    name: Pinned runtime (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Helm for native boot contract
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.19.5
+      - name: Install boot contract YAML reader
+        run: python3 -m pip install --quiet pyyaml
+      - name: Verify runtime, provenance, auth, fresh s6 boot and preserved stopped intent
+        run: bash tests/runtime-image-contract.sh

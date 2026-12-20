@@ -21,7 +21,8 @@ SPEC.loader.exec_module(MODULE)
 
 class PluginReleaseContract(unittest.TestCase):
     def test_exact_compatibility_lock(self):
-        self.assertEqual(LOCK["hermes"]["version"], "0.22.5")
+        self.assertEqual(LOCK["hermes"]["version"], "0.23.6")
+        self.assertEqual(LOCK["hermes"]["commit"], "a6d60eda2aa6d0bf59189a79647ca8e35600a141")
         paseo = LOCK["plugins"]["hermes-paseo"]
         self.assertEqual(paseo["version"], "0.1.5-rc.3")
         self.assertEqual(paseo["commit"], "7b9c88d032672f688c88df222e384ce3bc1af2f2")
