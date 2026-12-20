@@ -102,6 +102,9 @@ class RuntimeBootContract(unittest.TestCase):
             env.pop(SEED, None)
         else:
             self.assertEqual(env.get(SEED), "running")
+        # Native test isolation: catalog/dependency downloads cannot settle
+        # with --network none. This opt-out does not alter gateway run intent.
+        env["HERMES_DISABLE_LAZY_INSTALLS"] = "1"
         name = "hermes-boot-contract-" + uuid.uuid4().hex
         args = ["create", "--name", name, "--network", "none", "--volume", "/opt/data",
                 "--tmpfs", "/tmp:rw,exec,mode=1777"]
@@ -112,7 +115,7 @@ class RuntimeBootContract(unittest.TestCase):
                      "--mount", f"type=bind,source={ROOT / 'files/paseo-host/hermes'},target=/opt/hermes/.venv/bin/hermes,readonly"]
         # No --entrypoint, --init or --user: PID 1 and root bootstrap must be
         # the image's own, including UID/GID remap and cont-init ordering.
-        args += [IMAGE, *( ["sleep", "infinity"] if neutral else spec["args"])]
+        args += [IMAGE, *(["sleep", "infinity"] if neutral else spec["args"])]
         try:
             docker(*args)
             if state is not None:
@@ -186,4 +189,4 @@ class RuntimeBootContract(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main(verbosity=2)
+    unittest.main(verbosity=2, failfast=True)
