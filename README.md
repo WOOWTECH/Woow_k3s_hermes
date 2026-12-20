@@ -532,6 +532,13 @@ An exported image pin wins over the new default; select the new pin explicitly
 only after reviewing that instance. See the migration guide for backup/restore,
 rollback, and notification acceptance gates.
 
+Official Hermes Mobile uses the `hermes-mobile-app-connector` catalog default
+for compatible 0.23.6 installs. Its notification and route acceptance is
+separate from Smart `server_info.woowtechPush`; identify the app and verify the
+resolved plugin pin. The [migration guide](docs/migration/2026-12-20-hermes-0.23.6.md#official-hermes-mobile-and-default-catalog-behavior)
+covers default-install policy, existing Dashboard/Ingress ports and pending
+Mobile connection/device checks. This chart does not pair or grant access.
+
 Exact optional plugin sources are recorded in `plugins/lock.json`. Staging is
 explicit and does not access a Hermes profile:
 

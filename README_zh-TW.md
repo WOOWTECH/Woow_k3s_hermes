@@ -492,6 +492,13 @@ helm diff upgrade hermes . -n hermes -f hermes-existing-values.yaml \
 匯出的 image pin 優先於新預設，必須逐 instance 審查後明確選用新 pin。備份還原、
 回復與通知驗收關卡請見遷移指南。
 
+官方 Hermes Mobile 使用相容 0.23.6 的 catalog 預設
+`hermes-mobile-app-connector`；其通知協定與 Smart 的
+`server_info.woowtechPush` 分開驗收。先辨識 App，再核對實際解析的插件 pin。
+[遷移指南](docs/migration/2026-12-20-hermes-0.23.6.md#official-hermes-mobile-and-default-catalog-behavior)
+另列預設安裝政策、現有 Dashboard/Ingress 埠與待驗 Mobile 連線／裝置項目；
+本 chart 不會自動配對或授予權限。
+
 `plugins/lock.json` 記錄選用插件的精確來源。以下只 stage 原始碼，不讀取 Hermes
 profile：
 
