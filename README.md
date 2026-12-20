@@ -536,7 +536,9 @@ The default env sets `HERMES_GATEWAY_BOOTSTRAP_STATE=running`: native startup
 seeds run intent only when `gateway_state.json` is absent. Persisted stopped
 intent survives boot reconciliation. Saved/custom `hermes.env` lists replace
 the defaults; append this entry explicitly when that instance needs fresh-volume
-autostart, preserving its other entries. See the [boot-intent contract](docs/migration/2026-12-20-hermes-0.23.6.md#fresh-volume-gateway-intent).
+autostart, preserving its other entries. Keep `/opt/hermes/bin:/opt/hermes/.venv/bin`
+at the front of its `PATH` so s6 can resolve the native launcher. See the
+[boot-intent contract](docs/migration/2026-12-20-hermes-0.23.6.md#fresh-volume-gateway-intent).
 
 Official Hermes Mobile uses the `hermes-mobile-app-connector` catalog default
 for compatible 0.23.6 installs. Its notification and route acceptance is

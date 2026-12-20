@@ -36,6 +36,12 @@ class UpgradeValuesContract(unittest.TestCase):
                           if entry["name"] == "HERMES_GATEWAY_BOOTSTRAP_STATE"],
                          [{"name": "HERMES_GATEWAY_BOOTSTRAP_STATE", "value": "running"}])
 
+    def test_default_path_retains_native_launchers(self):
+        docs = render(ROOT / "values.yaml", "--set", "instance=fresh")
+        container = docs[("Deployment", "fresh")]["spec"]["template"]["spec"]["containers"][0]
+        path = next(entry["value"] for entry in container["env"] if entry["name"] == "PATH")
+        self.assertEqual(path.split(":")[:2], ["/opt/hermes/bin", "/opt/hermes/.venv/bin"])
+
     def test_custom_env_can_replace_bootstrap_default(self):
         custom = [{"name": "HERMES_GATEWAY_BOOTSTRAP_STATE", "value": "stopped"},
                   {"name": "CUSTOM_INSTANCE_SETTING", "value": "preserved"}]

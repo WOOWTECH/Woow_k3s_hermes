@@ -29,7 +29,7 @@ PH = ",".join(f"placeholders.{key}=synthetic-ci-value" for key in (
 # Stdlib-only, read-only inspection: importing gateway code here could itself
 # initialize state and hide a broken native startup. Never emit credentials.
 PROBE = r'''
-import json, os, socket, subprocess, urllib.error, urllib.request
+import json, os, shutil, socket, subprocess, urllib.error, urllib.request
 from pathlib import Path
 home = Path('/opt/data')
 def up(path):
@@ -56,6 +56,7 @@ state = home / 'gateway_state.json'
 log = home / 'logs/container-boot.log'
 lines = log.read_text().splitlines() if log.exists() else []
 print(json.dumps({
+    'launcher': shutil.which('hermes'),
     'gateway_up': up('/run/hermes-service/gateway-default'),
     'dashboard_up': up('/run/service/dashboard'),
     'dashboard_listening': listening(9119),
@@ -138,6 +139,9 @@ class RuntimeBootContract(unittest.TestCase):
             probe = docker("exec", name, "/opt/hermes/.venv/bin/python", "-P", "-c", PROBE, check=False)
             if probe.returncode == 0:
                 snapshot = json.loads(probe.stdout)
+                if snapshot["reconcile"]:
+                    self.assertEqual(snapshot["launcher"], "/opt/hermes/bin/hermes",
+                                     "rendered PATH hides the native Hermes privilege-drop shim")
                 ready = (snapshot["reconcile"] and snapshot["dashboard_up"] == "true"
                          and snapshot["dashboard_listening"])
                 if ready and (not running or (snapshot["gateway_up"] == "true"

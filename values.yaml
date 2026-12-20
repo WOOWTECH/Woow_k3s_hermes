@@ -219,7 +219,9 @@ hermes:
     - name: MINIMAX_API_KEY
       valueFrom: {secretKeyRef: {name: __INSTANCE__-secrets, key: MINIMAX_API_KEY}}
     - {name: PLAYWRIGHT_BROWSERS_PATH, value: /opt/data/playwright-browsers}
-    - {name: PATH, value: "/opt/data/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/google-cloud-sdk/bin"}
+    # Keep the native privilege-drop shim and venv available to s6 services;
+    # startup must not depend on a racing postStart-created symlink.
+    - {name: PATH, value: "/opt/hermes/bin:/opt/hermes/.venv/bin:/opt/data/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/google-cloud-sdk/bin"}
     - {name: HERMES_DASHBOARD_TUI, value: "1"}
     - {name: HERMES_TUI_DIR, value: /opt/data/ui-tui}
   # Shell script run as the container's postStart lifecycle hook. Empty

@@ -10,6 +10,8 @@ All notable changes to the WoowTech Hermes Agent deployment package.
 - Seed fresh-volume gateway run intent through native
   `HERMES_GATEWAY_BOOTSTRAP_STATE=running`, preserving persisted stopped intent
   and wholesale env overrides. Document explicit adoption for saved env lists.
+- Retain native shim/venv directories in the default PATH so s6 startup can
+  resolve `hermes` without racing the historical postStart symlink.
 - Preserve native `--run-module` execution and bootstrap PM before Dashboard
   imports in the optional host wrapper. Host modules and plugin source/runtime
   locks remain at their reviewed immutable versions.
