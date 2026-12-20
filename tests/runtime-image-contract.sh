@@ -13,3 +13,6 @@ docker run --rm --network none --user 1000:1000 \
   --env HOME=/opt/data --env HERMES_HOME=/opt/data --env PYTHONDONTWRITEBYTECODE=1 \
   --entrypoint /opt/hermes/.venv/bin/python \
   "$IMAGE" -P /chart/tests/runtime-image-contract.py
+# Keep the functional checks above and also exercise the image's actual PID 1,
+# stage2 hooks, profile reconciler and service supervision using rendered values.
+python3 "$ROOT/tests/runtime-boot-contract.py"

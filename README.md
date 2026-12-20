@@ -532,6 +532,12 @@ An exported image pin wins over the new default; select the new pin explicitly
 only after reviewing that instance. See the migration guide for backup/restore,
 rollback, and notification acceptance gates.
 
+The default env sets `HERMES_GATEWAY_BOOTSTRAP_STATE=running`: native startup
+seeds run intent only when `gateway_state.json` is absent. Persisted stopped
+intent survives boot reconciliation. Saved/custom `hermes.env` lists replace
+the defaults; append this entry explicitly when that instance needs fresh-volume
+autostart, preserving its other entries. See the [boot-intent contract](docs/migration/2026-12-20-hermes-0.23.6.md#fresh-volume-gateway-intent).
+
 Official Hermes Mobile uses the `hermes-mobile-app-connector` catalog default
 for compatible 0.23.6 installs. Its notification and route acceptance is
 separate from Smart `server_info.woowtechPush`; identify the app and verify the

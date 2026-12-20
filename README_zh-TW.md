@@ -492,6 +492,11 @@ helm diff upgrade hermes . -n hermes -f hermes-existing-values.yaml \
 匯出的 image pin 優先於新預設，必須逐 instance 審查後明確選用新 pin。備份還原、
 回復與通知驗收關卡請見遷移指南。
 
+預設 env 包含 `HERMES_GATEWAY_BOOTSTRAP_STATE=running`，原生啟動流程只在
+`gateway_state.json` 不存在時建立執行意圖；既有停止意圖會在啟動協調時保留。
+既有／自訂 `hermes.env` 清單會完整覆蓋預設值，需要新 volume 自動啟動的 instance
+必須明確加入此項並保留其他 env。詳見[啟動意圖契約](docs/migration/2026-12-20-hermes-0.23.6.md#fresh-volume-gateway-intent)。
+
 官方 Hermes Mobile 使用相容 0.23.6 的 catalog 預設
 `hermes-mobile-app-connector`；其通知協定與 Smart 的
 `server_info.woowtechPush` 分開驗收。先辨識 App，再核對實際解析的插件 pin。

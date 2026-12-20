@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import json
 from pathlib import Path
 import subprocess
 import unittest
@@ -28,6 +29,24 @@ def render(values: Path, *extra: str) -> dict:
 
 
 class UpgradeValuesContract(unittest.TestCase):
+    def test_default_env_seeds_fresh_gateway_intent(self):
+        docs = render(ROOT / "values.yaml", "--set", "instance=fresh")
+        container = docs[("Deployment", "fresh")]["spec"]["template"]["spec"]["containers"][0]
+        self.assertEqual([entry for entry in container["env"]
+                          if entry["name"] == "HERMES_GATEWAY_BOOTSTRAP_STATE"],
+                         [{"name": "HERMES_GATEWAY_BOOTSTRAP_STATE", "value": "running"}])
+
+    def test_custom_env_can_replace_bootstrap_default(self):
+        custom = [{"name": "HERMES_GATEWAY_BOOTSTRAP_STATE", "value": "stopped"},
+                  {"name": "CUSTOM_INSTANCE_SETTING", "value": "preserved"}]
+        docs = render(ROOT / "values.yaml", "--set", "instance=custom",
+                      "--set-json", "hermes.env=" + json.dumps(custom))
+        container = docs[("Deployment", "custom")]["spec"]["template"]["spec"]["containers"][0]
+        self.assertEqual(container["env"][:len(custom)], custom)
+        self.assertEqual(sum(entry["name"] == "HERMES_GATEWAY_BOOTSTRAP_STATE"
+                             for entry in container["env"]), 1)
+        self.assertNotIn("HERMES_DASHBOARD", {entry["name"] for entry in container["env"]})
+
     def test_existing_instances_preserve_state_and_explicit_image_choices(self):
         for path in sorted((ROOT / "deploy/woow-k3s").glob("*.yaml")):
             with self.subTest(instance=path.name):
@@ -40,6 +59,12 @@ class UpgradeValuesContract(unittest.TestCase):
                 normalized = copy.deepcopy(after)
                 target = ("Deployment", name)
                 old = before[target]["spec"]["template"]["spec"]["containers"][0]
+                # Saved raw env lists remain authoritative, including ones
+                # predating the fresh-volume bootstrap variable.
+                expected_intent = [entry for entry in saved["hermes"].get("env", VALUES["hermes"]["env"])
+                                   if entry["name"] == "HERMES_GATEWAY_BOOTSTRAP_STATE"]
+                self.assertEqual([entry for entry in old["env"]
+                                  if entry["name"] == "HERMES_GATEWAY_BOOTSTRAP_STATE"], expected_intent)
                 new = normalized[target]["spec"]["template"]["spec"]["containers"][0]
                 new["image"] = old["image"]
                 self.assertEqual(normalized, before)

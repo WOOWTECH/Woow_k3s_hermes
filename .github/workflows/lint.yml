@@ -310,5 +310,11 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Verify native runtime, provenance, adapter auth and preserved synthetic state
+      - name: Setup Helm for native boot contract
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.19.5
+      - name: Install boot contract YAML reader
+        run: python3 -m pip install --quiet pyyaml
+      - name: Verify runtime, provenance, auth, fresh s6 boot and preserved stopped intent
         run: bash tests/runtime-image-contract.sh

@@ -200,7 +200,12 @@ hermes:
   # Raw env list for the hermes-agent container (rendered as-is under
   # `env:`). A list, not a map, so order and duplicate-name quirks in the
   # original manifests can be reproduced exactly where it matters.
+  # A custom/saved hermes.env replaces this whole list. Include the bootstrap
+  # entry explicitly when that instance should seed fresh-volume run intent.
   env:
+    # Native create-only seed: existing gateway_state.json (including an
+    # operator's stopped intent) always wins on subsequent boots.
+    - {name: HERMES_GATEWAY_BOOTSTRAP_STATE, value: "running"}
     - {name: HERMES_DASHBOARD, value: "1"}
     - {name: HERMES_DASHBOARD_INSECURE, value: "1"}
     - {name: HERMES_UID, value: "1000"}
