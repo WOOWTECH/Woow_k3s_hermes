@@ -475,7 +475,7 @@ helm diff upgrade hermes . -n hermes -f my-values.yaml   # 如已安裝 helm-dif
 
 ### Hermes 0.23.6 升級與選用插件
 
-Chart 2.2.0 以 digest 固定公開 upstream
+Chart 2.2.1 以 digest 固定公開 upstream
 `nousresearch/hermes-agent:v0.23.6`；它不會改用或假裝重現 PaaS 私有衍生映像。
 既有 release 升級前先匯出並檢查 values，再明確傳回，保留 PVC 名稱、Secret
 引用、網域、sidecar 與每個 instance 的設定：
@@ -512,7 +512,7 @@ profile：
 ```bash
 python3 scripts/stage-optional-plugins.py --list
 python3 scripts/stage-optional-plugins.py \
-  --plugin hermes-paseo --output /tmp/hermes-paseo-0.1.5-rc.3
+  --plugin hermes-paseo --output /tmp/hermes-paseo-0.1.5-rc.4
 python3 scripts/stage-optional-plugins.py \
   --plugin hermes-omnigent --output /tmp/hermes-omnigent-0.1.0-rc.21
 ```
@@ -521,12 +521,13 @@ stage 收據會明列 `installed: false`、`enabled: false`、`paired: false`。
 與原始碼，再依插件本身的人工安裝步驟處理。禁止整包覆寫
 `$HERMES_HOME/plugins`；保留 `plugin-data`、既有插件來源、憑證、啟用清單與配對
 狀態。本 chart 不會自動啟用或配對任何插件。Paseo 固定為插件
-`0.1.5-rc.3`、runtime `0.11.2-r3-523d451cc096`；Paseo `0.17.4` 不相容，不能
+`0.1.5-rc.4`（完整 commit `1636226611225372090017deb583e4c3c9607bc8`）、
+runtime `0.11.2-r4-6ed7631fdc1b`；Paseo `0.17.4` 不相容，不能
 拿來替換 runtime。詳見 [0.23.6 遷移指南](docs/migration/2026-12-20-hermes-0.23.6.md)。
 
 #### 選用 Agent Connect 主機相容層
 
-原版 Hermes 0.23.6 沒有 Paseo rc.3 所需、帶認證的
+原版 Hermes 0.23.6 沒有 Paseo rc.4 所需、帶認證的
 `/api/hermes-paseo-host` adapter。只有確認映像保留 upstream 0.23.6 固定路徑後才開啟：
 
 ```yaml
@@ -540,9 +541,9 @@ hermes:
     publicUrl: https://hermes.example.com
 ```
 
-chart 會產生 immutable、以內容命名的 ConfigMap，內含 rc.3 的
-`dashboard_control.py`、`profile_lifecycle.py` 與 `resource_limits.py`，以及為
-0.23.6 原生 bootstrap 與 `--run-module` 調整的 CLI wrapper。四檔投影模式皆為 `0555`；adapter 目錄及
+chart 會產生 immutable、以內容命名的 ConfigMap；四檔全部與公開 rc.4 canonical
+來源逐位元組一致，CLI wrapper 保留 0.23.6 原生 bootstrap 與 `--run-module`。
+來源／runtime provenance 取自 chart 內的 lock；payload 與內容雜湊名稱和 2.2.0 相同。四檔投影模式皆為 `0555`；adapter 目錄及
 `/opt/hermes/.venv/bin/hermes` subPath 均唯讀。wrapper 使用
 `/opt/hermes/.venv/bin/python`、`/command/s6-svstat`、
 `/run/service/dashboard`，拒絕以 root 啟動 Dashboard，並沿用 Hermes 原生
@@ -554,12 +555,21 @@ chart 會產生 immutable、以內容命名的 ConfigMap，內含 rc.3 的
 
 profile 必須由服務身份擁有。此 chart 預設由 s6 以 `HERMES_UID=1000` 執行
 Dashboard；執行任何 CLI/profile 操作前，先確認有效 UID 與 `/opt/data` owner 相同，
-禁止用 root 安裝插件。全新安裝建議登入 Dashboard 後使用 **Plugins → Install from
-Git**，確認掃描結果後再明確啟用。既有、由 Hermes 擁有的 Git checkout 使用卡片的
-**Git pull** 並重載 Dashboard；再次執行一般 install 不等於更新既有來源。若 Hermes
-回報 checkout 沒有 ownership，先停止 Paseo、備份 profile，再依插件文件使用明確且
-經審查的 force-reinstall；不可把 stage 目錄直接覆蓋到執行中的插件目錄。配對與憑證
-仍由使用者另外操作。
+禁止用 root 安裝插件。
+
+既有 daemon 必須**先準備、後停止**：將已審查的 rc.4 stage 在啟用中插件目錄之外，
+沿用同一服務 UID 與正確 `HERMES_HOME`/profile，在候選目錄執行
+`node bin/control.mjs prepare`，stdin 傳入 `{}`。舊 daemon 保持服務，僅當退出碼 0 且
+JSON `installed === true` 時，才依已審查的控制流程停止舊服務、將 owned checkout
+更新至固定 rc.4 commit、啟動並核對原有身分。準備或 ownership 驗證失敗時保留舊服務，
+不得強制重新安裝，也不能將 stage 檔案覆蓋到執行中的插件目錄。
+
+保留 r3（`0.11.2-r3-523d451cc096`）與 r2 runtime、receipt 和原插件來源供回滾；
+準備前須估算 r4、暫存 npm cache 與保留的回滾資料，不可為騰空間刪除 r3/r2。
+回滾時先用 rc.4 停止 r4，才恢復 rc.3/r3；沿用配對、連線標的、帳號、模型與歷史，
+不可將重新配對當成升級步驟。全新安裝仍需登入原生插件流程、審查固定來源與掃描結果，
+再明確啟用。完整 hash、準備條件及回滾界線見
+[Chart 2.2.1 rc.4 採用指南](docs/migration/2026-12-20-agent-connect-rc4.md)。
 
 `cindytech-cindytech1.yaml` 為重現既有客戶 pod，刻意固定舊私有
 `hermes-agent-custom:aorus-20260727`，因此不會繼承新的公開預設；在 operator 明確審查

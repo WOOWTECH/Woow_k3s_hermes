@@ -2,6 +2,19 @@
 
 All notable changes to the WoowTech Hermes Agent deployment package.
 
+## [2.2.1] - 2026-12-20 — optional Agent Connect rc.4 adoption
+
+- Pin the public hermes-paseo `v0.1.5-rc.4` source at
+  `1636226611225372090017deb583e4c3c9607bc8` and reviewed runtime
+  `0.11.2-r4-6ed7631fdc1b`, including both manifest SHA-256 values.
+- Verify all four existing host files against canonical rc.4; preserve their
+  bytes, immutable ConfigMap name/data and native auth gates. Render truthful
+  source/runtime annotations from the packaged lock.
+- Check published archive staging and reject mismatched runtime/host provenance
+  before creating a receipt. Keep optional installation/enablement explicit.
+- Document prepare-before-stop and retained r3/r2 rollback without force install
+  or new pairing. Hermes core/image 0.23.6 and Omnigent rc.21 remain unchanged.
+
 ## [2.2.0] - 2026-12-20 — Hermes 0.23.6 standalone runtime
 
 - Pin the public multi-architecture `v0.23.6` image by index digest and record

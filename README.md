@@ -512,7 +512,7 @@ helm diff upgrade hermes . -n hermes -f my-values.yaml   # if helm-diff plugin i
 
 ### Hermes 0.23.6 upgrade and optional plugins
 
-Chart 2.2.0 selects the public upstream runtime
+Chart 2.2.1 selects the public upstream runtime
 `nousresearch/hermes-agent:v0.23.6` by immutable digest. It does not select or
 reproduce the private PaaS derivative. Before upgrading an existing release,
 export and review its values, then pass that file back explicitly so PVC names,
@@ -553,7 +553,7 @@ explicit and does not access a Hermes profile:
 ```bash
 python3 scripts/stage-optional-plugins.py --list
 python3 scripts/stage-optional-plugins.py \
-  --plugin hermes-paseo --output /tmp/hermes-paseo-0.1.5-rc.3
+  --plugin hermes-paseo --output /tmp/hermes-paseo-0.1.5-rc.4
 python3 scripts/stage-optional-plugins.py \
   --plugin hermes-omnigent --output /tmp/hermes-omnigent-0.1.0-rc.21
 ```
@@ -563,14 +563,15 @@ The staged receipt says `installed: false`, `enabled: false`, and
 install instructions. Never replace `$HERMES_HOME/plugins` wholesale; preserve
 `plugin-data`, existing source folders, credentials, enabled-plugin settings,
 and pairing state. Neither plugin is auto-enabled or paired by this chart.
-Paseo is locked to plugin `0.1.5-rc.3` with runtime
-`0.11.2-r3-523d451cc096`; Paseo `0.17.4` is not a compatible runtime substitute.
+Paseo is locked to plugin `0.1.5-rc.4` at
+`1636226611225372090017deb583e4c3c9607bc8`, with runtime
+`0.11.2-r4-6ed7631fdc1b`; Paseo `0.17.4` is not a compatible runtime substitute.
 See the [0.23.6 migration guide](docs/migration/2026-12-20-hermes-0.23.6.md).
 
 #### Opt-in Agent Connect host compatibility
 
 Vanilla Hermes 0.23.6 does not include the authenticated
-`/api/hermes-paseo-host` adapter required by Paseo rc.3. Enable the reviewed
+`/api/hermes-paseo-host` adapter required by Paseo rc.4. Enable the reviewed
 four-file adapter only on an image that retains the upstream 0.23.6 paths:
 
 ```yaml
@@ -584,10 +585,11 @@ hermes:
     publicUrl: https://hermes.example.com
 ```
 
-This renders an immutable, content-addressed ConfigMap containing the rc.3
-`dashboard_control.py`, `profile_lifecycle.py`, and
-`resource_limits.py`, plus a CLI wrapper adapted for native 0.23.6 bootstrap
-and `--run-module` execution. Kubernetes projects all four as mode `0555`; the adapter
+This renders an immutable, content-addressed ConfigMap containing all four
+byte-exact canonical rc.4 host files. Its CLI wrapper preserves native 0.23.6
+bootstrap and `--run-module` execution. Source/runtime provenance comes from
+the packaged lock; payload bytes and the content-addressed name are unchanged
+from Chart 2.2.0. Kubernetes projects all four as mode `0555`; the adapter
 directory and `/opt/hermes/.venv/bin/hermes` subPath are read-only. The wrapper
 uses `/opt/hermes/.venv/bin/python`, `/command/s6-svstat`, and
 `/run/service/dashboard`, rejects starting Dashboard as root, and registers the
@@ -600,15 +602,26 @@ image path fails the pod mount/start rather than silently claiming support.
 
 The service identity owns the profile. With these defaults s6 drops Dashboard
 to `HERMES_UID=1000`; before any CLI/profile operation verify the effective UID
-matches `/opt/data` ownership. Do not run plugin installation as root. For a new
-installation, prefer Dashboard **Plugins → Install from Git** while logged in,
-then explicitly enable after reviewing the scanner result. For an existing
-owned Git checkout, use its **Git pull** update flow and reload Dashboard.
-Running a normal install again is not an update of an existing source tree. If
-Hermes reports that the checkout is not owned, stop Paseo, back up the profile,
-and use the plugin's explicit reviewed force-reinstall flow; never overlay the
-staged archive onto an active plugin directory. Pairing and credentials remain
-manual after installation.
+matches `/opt/data` ownership. Do not run plugin installation as root.
+
+For an existing daemon, **prepare before stop**: stage the reviewed rc.4 source
+outside the active plugin directory, then run `node bin/control.mjs prepare`
+with `{}` on stdin under the same service UID and exact `HERMES_HOME`/profile.
+Require exit 0 and JSON `installed === true` while the old daemon keeps running.
+Only then stop the old daemon with the reviewed control flow, update the owned
+plugin checkout to the exact rc.4 commit, start it and verify existing identity.
+If preparation or ownership verification fails, leave the old service in place;
+do not force reinstall or overlay staged files onto an active plugin.
+
+Retain runtime r3 (`0.11.2-r3-523d451cc096`) and r2, their receipts and the prior
+plugin source for rollback. Budget r4, temporary npm cache and retained rollback
+data before preparing; do not delete r3/r2 to make space. Rollback stops r4 using
+rc.4 before restoring rc.3/r3. Pairing, target, accounts, model settings and
+history stay with the existing profile; do not pair again as an upgrade step.
+For a new install, use the authenticated native plugin flow only after reviewing
+the pinned source and scanner result; enablement remains explicit. See the
+[Chart 2.2.1 rc.4 adoption guide](docs/migration/2026-12-20-agent-connect-rc4.md)
+for exact hashes, preparation gates and rollback boundaries.
 
 The committed `cindytech-cindytech1.yaml` deliberately pins the older private
 `hermes-agent-custom:aorus-20260727` image to reproduce that existing customer

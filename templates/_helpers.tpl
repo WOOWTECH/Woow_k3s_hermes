@@ -13,7 +13,7 @@ instance in namespace "hermes" is literally "hermes").
 {{- required "instance is required (the live object name prefix, e.g. \"hermes\" or \"cindytech1\")" .Values.instance -}}
 {{- end -}}
 
-{{/* Content-addressed ConfigMap: rc.3 host modules plus the 0.23.6 CLI wrapper. */}}
+{{/* Content-addressed ConfigMap: four canonical rc.4 host files for core 0.23.6. */}}
 {{- define "hermes.paseoHostAdapterName" -}}
 {{- $files := printf "%s\n%s\n%s\n%s" (.Files.Get "files/paseo-host/hermes") (.Files.Get "files/paseo-host/dashboard_control.py") (.Files.Get "files/paseo-host/profile_lifecycle.py") (.Files.Get "files/paseo-host/resource_limits.py") -}}
 {{- /* ConfigMap names allow 253 characters. A valid Deployment instance is at

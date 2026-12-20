@@ -1,5 +1,7 @@
 {{- $h := .Values.hermes -}}
 {{- if $h.paseoHostAdapter.enabled }}
+{{- $lock := .Files.Get "plugins/lock.json" | fromJson }}
+{{- $plugin := index $lock.plugins "hermes-paseo" }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -9,12 +11,19 @@ metadata:
     app: {{ include "hermes.instance" . }}
     app.kubernetes.io/component: paseo-host-adapter
   annotations:
-    woowtech.io/source-repository: WOOWTECH/hermes-paseo-plugin
-    woowtech.io/source-tag: v0.1.5-rc.3
-    woowtech.io/source-commit: 7b9c88d032672f688c88df222e384ce3bc1af2f2
-    woowtech.io/host-wrapper-sha256: 5f21791f51db6a44233e4817cf7cfe733b7851e08dcc6c99dddcfc59918e8bf1
-    woowtech.io/host-wrapper-core: "0.23.6"
-    woowtech.io/dashboard-control-sha256: 542cb4cd394b6c1b068723dd68cb16cdb98a77f4e7147aab3632ae8f6968d01e
+    woowtech.io/source-repository: {{ $plugin.repository | quote }}
+    woowtech.io/source-tag: {{ $plugin.tag | quote }}
+    woowtech.io/source-version: {{ $plugin.version | quote }}
+    woowtech.io/source-commit: {{ $plugin.commit | quote }}
+    woowtech.io/source-archive-sha256: {{ $plugin.archive_sha256 | quote }}
+    woowtech.io/runtime-version: {{ $plugin.runtime | quote }}
+    woowtech.io/runtime-package-sha256: {{ $plugin.runtime_manifest_sha256 | quote }}
+    woowtech.io/runtime-lock-sha256: {{ $plugin.runtime_lock_sha256 | quote }}
+    woowtech.io/host-wrapper-sha256: {{ .Files.Get "files/paseo-host/hermes" | sha256sum | quote }}
+    woowtech.io/host-wrapper-core: {{ .Chart.AppVersion | quote }}
+    woowtech.io/dashboard-control-sha256: {{ .Files.Get "files/paseo-host/dashboard_control.py" | sha256sum | quote }}
+    woowtech.io/profile-lifecycle-sha256: {{ .Files.Get "files/paseo-host/profile_lifecycle.py" | sha256sum | quote }}
+    woowtech.io/resource-limits-sha256: {{ .Files.Get "files/paseo-host/resource_limits.py" | sha256sum | quote }}
 immutable: true
 data:
   hermes: |

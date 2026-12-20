@@ -100,7 +100,7 @@ hermes:
     # repository:tag, producing a valid OCI reference.
     tag: "v0.23.6@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b"
     pullPolicy: IfNotPresent
-  # Optional Agent Connect host adapter for hermes-paseo v0.1.5-rc.3.
+  # Optional Agent Connect host adapter for hermes-paseo v0.1.5-rc.4.
   # Disabled by default. When enabled, the chart mounts the four reviewed host
   # files read-only and replaces only the container's Hermes CLI path. It does
   # not install/enable/update the plugin, pair a remote, or write credentials.
