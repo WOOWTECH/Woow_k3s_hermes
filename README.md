@@ -512,7 +512,7 @@ helm diff upgrade hermes . -n hermes -f my-values.yaml   # if helm-diff plugin i
 
 ### Hermes 0.23.6 upgrade and optional plugins
 
-Chart 2.2.2 selects the public upstream runtime
+Chart 2.2.3 selects the public upstream runtime
 `nousresearch/hermes-agent:v0.23.6` by immutable digest. It does not select or
 reproduce the private PaaS derivative. Before upgrading an existing release,
 export and review its values, then pass that file back explicitly so PVC names,
@@ -553,7 +553,7 @@ explicit and does not access a Hermes profile:
 ```bash
 python3 scripts/stage-optional-plugins.py --list
 python3 scripts/stage-optional-plugins.py \
-  --plugin hermes-paseo --output /tmp/hermes-paseo-0.1.5-rc.5
+  --plugin hermes-paseo --output /tmp/hermes-paseo-0.1.5-rc.6
 python3 scripts/stage-optional-plugins.py \
   --plugin hermes-omnigent --output /tmp/hermes-omnigent-0.1.0-rc.21
 ```
@@ -563,10 +563,12 @@ The staged receipt says `installed: false`, `enabled: false`, and
 install instructions. Never replace `$HERMES_HOME/plugins` wholesale; preserve
 `plugin-data`, existing source folders, credentials, enabled-plugin settings,
 and pairing state. Neither plugin is auto-enabled or paired by this chart.
-Paseo is locked to plugin `0.1.5-rc.5` at
-`862c154e49e3f43efbfc339aca8b348eb0c3d09e`, with runtime
-`0.11.2-r4-6ed7631fdc1b` (the same r4 manifest pair as rc.4); Paseo `0.17.4` is
-not a compatible runtime substitute.
+Paseo is locked to plugin `0.1.5-rc.6` with runtime r5 (`0.11.2-r5-…`); the
+exact commit, archive SHA-256 and manifest pair are written only in
+`plugins/lock.json`. Until the rc.6 tag exists that pin is the reviewed
+candidate and Chart 2.2.3 stays a draft (see the
+[rc.6 pin guide](docs/migration/2026-12-27-agent-connect-rc6.md)). Paseo `0.17.4`
+is not a compatible runtime substitute.
 See the [0.23.6 migration guide](docs/migration/2026-12-20-hermes-0.23.6.md).
 
 #### Opt-in Agent Connect host compatibility
@@ -625,8 +627,10 @@ using rc.5 before restoring rc.3/r3. Pairing, target, accounts, model settings a
 history stay with the existing profile; do not pair again as an upgrade step.
 For a new install, use the authenticated native plugin flow only after reviewing
 the pinned source and scanner result; enablement remains explicit. See the
+[Chart 2.2.3 rc.6 pin guide](docs/migration/2026-12-27-agent-connect-rc6.md)
+for the r5 runtime pair, prepare-before-stop and rollback from rc.6, the
 [Chart 2.2.2 rc.5 host adoption guide](docs/migration/2026-12-27-agent-connect-rc5.md)
-for exact hashes, the rc.6 note and the pending r5 runtime review, and the
+for the host-file hashes, and the
 [Chart 2.2.1 rc.4 adoption guide](docs/migration/2026-12-20-agent-connect-rc4.md)
 for preparation gates and rollback boundaries.
 
