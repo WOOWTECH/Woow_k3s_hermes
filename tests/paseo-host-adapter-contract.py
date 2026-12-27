@@ -14,7 +14,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 FILES = {
     "hermes": "5f21791f51db6a44233e4817cf7cfe733b7851e08dcc6c99dddcfc59918e8bf1",
-    "dashboard_control.py": "542cb4cd394b6c1b068723dd68cb16cdb98a77f4e7147aab3632ae8f6968d01e",
+    "dashboard_control.py": "10a3e345b62e8ebf046aeef337f1d24f636de8ac33886bd6cd1b21b1a65f6221",
     "profile_lifecycle.py": "3768bc96572512eb8040231641fe16d39611dd9e8b16153c79d31584c0ab1b55",
     "resource_limits.py": "2195c5b2c5a88f6ddc81c24fe606b6a1911b1d7a2be6f48cc7eb86350f37512d",
 }
@@ -75,11 +75,11 @@ class PaseoHostAdapterContract(unittest.TestCase):
         )
         self.assertTrue(configmap["immutable"])
         self.assertEqual(set(configmap["data"]), set(FILES))
-        self.assertEqual(configmap["metadata"]["annotations"]["woowtech.io/source-commit"], "1636226611225372090017deb583e4c3c9607bc8")
+        self.assertEqual(configmap["metadata"]["annotations"]["woowtech.io/source-commit"], "862c154e49e3f43efbfc339aca8b348eb0c3d09e")
         annotations = configmap["metadata"]["annotations"]
-        self.assertEqual(annotations["woowtech.io/source-tag"], "v0.1.5-rc.4")
-        self.assertEqual(annotations["woowtech.io/source-version"], "0.1.5-rc.4")
-        self.assertEqual(annotations["woowtech.io/source-archive-sha256"], "84d9a8400d6ffeba0d411e214fadc692592c7c6e7531c8ff7ebe1ccba3713a52")
+        self.assertEqual(annotations["woowtech.io/source-tag"], "v0.1.5-rc.5")
+        self.assertEqual(annotations["woowtech.io/source-version"], "0.1.5-rc.5")
+        self.assertEqual(annotations["woowtech.io/source-archive-sha256"], "f7367d8c7ca60973140321f083557a49c261a8e59f03debc78e71cf0431bff29")
         self.assertEqual(annotations["woowtech.io/runtime-version"], "0.11.2-r4-6ed7631fdc1b")
         self.assertEqual(annotations["woowtech.io/runtime-package-sha256"], "5f91a066446222888afb2754c61a32f62bc2bd3befc4943a97eebdd06e5c6b54")
         self.assertEqual(annotations["woowtech.io/runtime-lock-sha256"], "6ed7631fdc1bcceb45c5e58602d223c2c29f981b1a07decbd5f469f614bbd380")
@@ -106,7 +106,7 @@ class PaseoHostAdapterContract(unittest.TestCase):
         self.assertNotIn("plugins enable", rendered)
 
     def test_packaged_chart_retains_lock_payloads_and_rendered_provenance(self):
-        with tempfile.TemporaryDirectory(prefix="hermes-chart-rc4-") as directory:
+        with tempfile.TemporaryDirectory(prefix="hermes-chart-rc5-") as directory:
             subprocess.run(["helm", "package", str(ROOT), "--destination", directory],
                            check=True, capture_output=True, text=True)
             packages = list(Path(directory).glob("hermes-*.tgz"))

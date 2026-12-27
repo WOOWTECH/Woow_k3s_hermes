@@ -2,6 +2,21 @@
 
 All notable changes to the WoowTech Hermes Agent deployment package.
 
+## [2.2.2] - Unreleased (draft) — Agent Connect rc.5 host files
+
+- Replace `files/paseo-host/dashboard_control.py` with the canonical bytes from
+  hermes-paseo `v0.1.5-rc.5` (`862c154e49e3f43efbfc339aca8b348eb0c3d09e`,
+  SHA-256 `10a3e345…1a65f6221`). The other three host files are unchanged.
+  rc.5 relaxes only the close direction (native Disable/Delete) for
+  browser-attested same-origin requests; grant routes still need an exact Origin.
+- Pin the lock to rc.5 (tag, version, commit, archive SHA-256). The runtime pair
+  stays `0.11.2-r4-6ed7631fdc1b` with the same two manifest SHA-256 values.
+- The adapter ConfigMap name changes (content-addressed), so an instance with
+  the adapter enabled restarts once; the default stays disabled and the
+  committed instance files render unchanged.
+- Document that the rc.6 candidate's host files are byte-identical to rc.5 and
+  that its r5 runtime pair still needs a separate review (pending).
+
 ## [2.2.1] - 2026-12-20 — optional Agent Connect rc.4 adoption
 
 - Pin the public hermes-paseo `v0.1.5-rc.4` source at

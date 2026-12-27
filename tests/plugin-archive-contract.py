@@ -20,7 +20,7 @@ SPEC.loader.exec_module(MODULE)
 class PublishedPluginArchiveContract(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.temp = tempfile.TemporaryDirectory(prefix="hermes-rc4-archive-")
+        cls.temp = tempfile.TemporaryDirectory(prefix="hermes-rc5-archive-")
         cls.addClassCleanup(cls.temp.cleanup)
         cls.source = Path(cls.temp.name) / "reviewed-source"
         MODULE.stage("hermes-paseo", cls.source, None)
