@@ -24,13 +24,14 @@ class PluginReleaseContract(unittest.TestCase):
         self.assertEqual(LOCK["hermes"]["version"], "0.23.6")
         self.assertEqual(LOCK["hermes"]["commit"], "a6d60eda2aa6d0bf59189a79647ca8e35600a141")
         paseo = LOCK["plugins"]["hermes-paseo"]
-        self.assertEqual(paseo["version"], "0.1.5-rc.5")
-        self.assertEqual(paseo["commit"], "862c154e49e3f43efbfc339aca8b348eb0c3d09e")
-        self.assertEqual(paseo["runtime"], "0.11.2-r4-6ed7631fdc1b")
-        self.assertEqual(paseo["tag"], "v0.1.5-rc.5")
-        self.assertEqual(paseo["archive_sha256"], "f7367d8c7ca60973140321f083557a49c261a8e59f03debc78e71cf0431bff29")
-        self.assertEqual(paseo["runtime_manifest_sha256"], "5f91a066446222888afb2754c61a32f62bc2bd3befc4943a97eebdd06e5c6b54")
-        self.assertEqual(paseo["runtime_lock_sha256"], "6ed7631fdc1bcceb45c5e58602d223c2c29f981b1a07decbd5f469f614bbd380")
+        # The commit/archive/manifest pin is written once, in plugins/lock.json;
+        # tests/agent-connect-pin-contract.py checks it against the published tag.
+        self.assertEqual(paseo["version"], "0.1.5-rc.6")
+        self.assertEqual(paseo["tag"], "v" + paseo["version"])
+        self.assertRegex(paseo["commit"], r"^[0-9a-f]{40}$")
+        for field in ("archive_sha256", "runtime_manifest_sha256", "runtime_lock_sha256"):
+            self.assertRegex(paseo[field], r"^[0-9a-f]{64}$", field)
+        self.assertEqual(paseo["runtime"], "0.11.2-r5-" + paseo["runtime_lock_sha256"][:12])
         self.assertNotIn("0.17.4", paseo["runtime"])
         omni = LOCK["plugins"]["hermes-omnigent"]
         self.assertEqual(omni["version"], "0.1.0-rc.21")
@@ -61,7 +62,7 @@ class PluginReleaseContract(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             temp = Path(directory)
             archive = temp / "source.tar.gz"
-            fixture = self.make_archive(archive, "hermes-paseo", "0.1.5-rc.5")
+            fixture = self.make_archive(archive, "hermes-paseo", LOCK["plugins"]["hermes-paseo"]["version"])
             data = json.loads(json.dumps(LOCK))
             data["plugins"]["hermes-paseo"].update(fixture)
             original_loader = MODULE.load_lock
@@ -94,7 +95,7 @@ class PluginReleaseContract(unittest.TestCase):
             with self.subTest(change=change), tempfile.TemporaryDirectory() as directory:
                 temp = Path(directory)
                 archive = temp / "source.tar.gz"
-                fixture = self.make_archive(archive, "hermes-paseo", "0.1.5-rc.5")
+                fixture = self.make_archive(archive, "hermes-paseo", LOCK["plugins"]["hermes-paseo"]["version"])
                 data = json.loads(json.dumps(LOCK))
                 data["plugins"]["hermes-paseo"].update(fixture)
                 data["plugins"]["hermes-paseo"].update(change)

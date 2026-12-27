@@ -75,14 +75,16 @@ class PaseoHostAdapterContract(unittest.TestCase):
         )
         self.assertTrue(configmap["immutable"])
         self.assertEqual(set(configmap["data"]), set(FILES))
-        self.assertEqual(configmap["metadata"]["annotations"]["woowtech.io/source-commit"], "862c154e49e3f43efbfc339aca8b348eb0c3d09e")
+        # The pin lives only in plugins/lock.json (tests/agent-connect-pin-contract.py);
+        # the rendered provenance must replay it field by field.
+        lock = json.loads((ROOT / "plugins/lock.json").read_text())["plugins"]["hermes-paseo"]
         annotations = configmap["metadata"]["annotations"]
-        self.assertEqual(annotations["woowtech.io/source-tag"], "v0.1.5-rc.5")
-        self.assertEqual(annotations["woowtech.io/source-version"], "0.1.5-rc.5")
-        self.assertEqual(annotations["woowtech.io/source-archive-sha256"], "f7367d8c7ca60973140321f083557a49c261a8e59f03debc78e71cf0431bff29")
-        self.assertEqual(annotations["woowtech.io/runtime-version"], "0.11.2-r4-6ed7631fdc1b")
-        self.assertEqual(annotations["woowtech.io/runtime-package-sha256"], "5f91a066446222888afb2754c61a32f62bc2bd3befc4943a97eebdd06e5c6b54")
-        self.assertEqual(annotations["woowtech.io/runtime-lock-sha256"], "6ed7631fdc1bcceb45c5e58602d223c2c29f981b1a07decbd5f469f614bbd380")
+        for annotation, field in (("source-repository", "repository"), ("source-tag", "tag"),
+                                  ("source-version", "version"), ("source-commit", "commit"),
+                                  ("source-archive-sha256", "archive_sha256"), ("runtime-version", "runtime"),
+                                  ("runtime-package-sha256", "runtime_manifest_sha256"),
+                                  ("runtime-lock-sha256", "runtime_lock_sha256")):
+            self.assertEqual(annotations["woowtech.io/" + annotation], lock[field], annotation)
         for name, expected in FILES.items():
             self.assertEqual(hashlib.sha256(configmap["data"][name].encode()).hexdigest(), expected, name)
         for field, name in (("host-wrapper", "hermes"), ("dashboard-control", "dashboard_control.py"),

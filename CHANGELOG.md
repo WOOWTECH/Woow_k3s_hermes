@@ -2,6 +2,22 @@
 
 All notable changes to the WoowTech Hermes Agent deployment package.
 
+## [2.2.3] - Unreleased (draft, waits for #9 and the rc.6 tag) — Agent Connect rc.6 pin
+
+- Re-key `plugins/lock.json` hermes-paseo to `v0.1.5-rc.6` with the r5 runtime
+  pair (`hono` 4.13.28, `@hono/node-server` 2.1.13; Paseo CLI 0.11.2). The commit
+  and archive SHA-256 are the reviewed candidate (plugin draft PR #24 head) and
+  are marked PENDING until the tag exists. Host files are unchanged (rc.6 `host/`
+  equals rc.5), so the adapter ConfigMap name/data and the pod template render
+  identically to 2.2.2.
+- The pin is written once: contract tests now read commit, archive and manifest
+  values from the lock. New `tests/agent-connect-pin-contract.py` (chart CI)
+  fails on any repeated pin value, allows only the candidate while the tag is
+  missing, and requires the tag's commit (and no PENDING markers) once it exists.
+- `tests/plugin-archive-contract.py` checks the r5 manifest version and the hono
+  overrides. New guide `docs/migration/2026-12-27-agent-connect-rc6.md`.
+- Version 2.2.3 is a proposal that depends on the owner's decision for 2.2.2.
+
 ## [2.2.2] - Unreleased (draft) — Agent Connect rc.5 host files
 
 - Replace `files/paseo-host/dashboard_control.py` with the canonical bytes from
