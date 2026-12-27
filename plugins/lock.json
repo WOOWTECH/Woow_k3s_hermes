@@ -10,10 +10,10 @@
       "repository": "WOOWTECH/hermes-paseo-plugin",
       "tag": "v0.1.5-rc.6",
       "version": "0.1.5-rc.6",
-      "commit": "1afcf35486ee3fa52900e200043f1eb20be6a5cf",
-      "archive_sha256": "37dc934b1918665dfd75d343e36f842d2328472a1f1b25a717ff64c89096ff63",
+      "commit": "d16b7ec0b6699aebf4bc1240ef0653777341dc51",
+      "archive_sha256": "083ae44d059a731f7dd8e578ee88d75a58affc9f4c7725317a09bebac5e5aada",
       "runtime": "0.11.2-r5-fbfb05455059",
-      "notes": "PENDING rc.6 TAG - PRE-MERGE KEY, NOT A RELEASE: commit and archive_sha256 are the reviewed rc.6 candidate (plugin draft PR #24 head). Once v0.1.5-rc.6 is tagged, set commit to the tag's commit, archive_sha256 to its archive/<commit>.tar.gz, and drop this PENDING sentence; tests/agent-connect-pin-contract.py stays red until then. host/ is byte-identical to rc.5; runtime r5 (hono 4.13.28, @hono/node-server 2.1.13), Paseo CLI remains 0.11.2. Prepare successfully before stopping an existing daemon; retain r4/r3/r2 rollback data; stop r5 with rc.6 before restoring rc.5/r4. Staging does not install, enable or pair.",
+      "notes": "Released pre-release v0.1.5-rc.6 (squash of plugin PR #24; same tree as the reviewed candidate). host/ is byte-identical to rc.5; runtime r5 (hono 4.13.28, @hono/node-server 2.1.13), Paseo CLI remains 0.11.2. Prepare successfully before stopping an existing daemon; retain r4/r3/r2 rollback data; stop r5 with rc.6 before restoring rc.5/r4. Staging does not install, enable or pair.",
       "runtime_manifest_sha256": "6520125eede835611b0bef1fac5a1c01e5c39b0ad0d6c595ba7365c8c01dfd45",
       "runtime_lock_sha256": "fbfb054550590e629cb13dbf80aa98002d6bb674bf612687b0da9e2df5a4d8d7",
       "host_adapter_sha256": {

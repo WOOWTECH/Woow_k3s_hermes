@@ -62,7 +62,7 @@ the rc.4 guide.
 
 ## rc.6: host files are byte-identical; runtime pair moves to r5
 
-The rc.6 candidate (plugin draft PR #24, `plugin.yaml` version `0.1.5-rc.6`) has a
+rc.6 (plugin PR #24, published as pre-release `v0.1.5-rc.6`) has a
 `host/` directory byte-identical to rc.5 (all four files have the SHA-256 values
 above), so adopting rc.6 needs no host-file or ConfigMap-content change. It does
 change the runtime pair to r5 (`hono` 4.13.28, `@hono/node-server` 2.1.13).

@@ -522,8 +522,8 @@ stage 收據會明列 `installed: false`、`enabled: false`、`paired: false`。
 `$HERMES_HOME/plugins`；保留 `plugin-data`、既有插件來源、憑證、啟用清單與配對
 狀態。本 chart 不會自動啟用或配對任何插件。Paseo 固定為插件
 `0.1.5-rc.6`、runtime r5（`0.11.2-r5-…`）；完整 commit、封存 SHA-256 與 manifest pair
-只寫在 `plugins/lock.json`。rc.6 tag 出現前，這個釘點是已審查的候選，Chart 2.2.3 維持草稿
-（見 [rc.6 釘點指南](docs/migration/2026-12-27-agent-connect-rc6.md)）。Paseo `0.17.4` 不相容，不能
+只寫在 `plugins/lock.json`，釘的是已發布 pre-release tag `v0.1.5-rc.6` 指向的 commit；
+Chart 2.2.3 本身仍是草稿（見 [rc.6 釘點指南](docs/migration/2026-12-27-agent-connect-rc6.md)）。Paseo `0.17.4` 不相容，不能
 拿來替換 runtime。詳見 [0.23.6 遷移指南](docs/migration/2026-12-20-hermes-0.23.6.md)。
 
 #### 選用 Agent Connect 主機相容層

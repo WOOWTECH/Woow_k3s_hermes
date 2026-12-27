@@ -565,8 +565,8 @@ install instructions. Never replace `$HERMES_HOME/plugins` wholesale; preserve
 and pairing state. Neither plugin is auto-enabled or paired by this chart.
 Paseo is locked to plugin `0.1.5-rc.6` with runtime r5 (`0.11.2-r5-…`); the
 exact commit, archive SHA-256 and manifest pair are written only in
-`plugins/lock.json`. Until the rc.6 tag exists that pin is the reviewed
-candidate and Chart 2.2.3 stays a draft (see the
+`plugins/lock.json`, and the pin is the commit of the published
+`v0.1.5-rc.6` pre-release tag. Chart 2.2.3 itself is still a draft (see the
 [rc.6 pin guide](docs/migration/2026-12-27-agent-connect-rc6.md)). Paseo `0.17.4`
 is not a compatible runtime substitute.
 See the [0.23.6 migration guide](docs/migration/2026-12-20-hermes-0.23.6.md).
