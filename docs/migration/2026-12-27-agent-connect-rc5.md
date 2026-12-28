@@ -60,45 +60,15 @@ source-only: stop r4 using rc.5, restore the rc.4 checkout, start the same r4.
 Rollback to rc.3 stops r4 using rc.5 before restoring rc.3/r3. Keep r3/r2 as in
 the rc.4 guide.
 
-## rc.6: host files are byte-identical; runtime review pending
+## rc.6: host files are byte-identical; runtime pair moves to r5
 
-The rc.6 candidate (plugin draft PR #24, head
-`1afcf35486ee3fa52900e200043f1eb20be6a5cf`, `plugin.yaml` version
-`0.1.5-rc.6`) has a `host/` directory byte-identical to rc.5 (all four files
-have the SHA-256 values above). **Adopting rc.6 therefore needs no host-file or
-ConfigMap change in this chart.**
-
-rc.6 does change the runtime, and this chart pins the runtime pair in
-`plugins/lock.json`, so adopting rc.6 needs a separate consumer review of the
-new pair. That review is **pending** until rc.6 is merged and tagged; do not
-take the values below as reviewed:
-
-| Item | rc.6 candidate value (1afcf35, not final) |
-| --- | --- |
-| Runtime | `0.11.2-r5-fbfb05455059` |
-| runtime/package.json SHA-256 | `6520125eede835611b0bef1fac5a1c01e5c39b0ad0d6c595ba7365c8c01dfd45` |
-| runtime/package-lock.json SHA-256 | `fbfb054550590e629cb13dbf80aa98002d6bb674bf612687b0da9e2df5a4d8d7` |
-| Overrides that change | `hono` 4.13.16 → 4.13.28, `@hono/node-server` 2.1.6 → 2.1.13 |
-| Overrides that stay | `cross-spawn` 7.1.1, `semver` 7.8.6, `ws` 8.23.0; Paseo CLI 0.11.2 |
-
-Pending review checklist (after rc.6 is tagged):
-
-1. Re-read the tag's commit; confirm `host/` is still byte-identical to rc.5 and
-   the runtime pair still equals the values above. If the squash commit differs
-   in any runtime byte, review the lock again instead of only changing pins.
-2. Update `plugins/lock.json` (tag, version, commit, archive SHA-256 of
-   `archive/<final commit>.tar.gz`, runtime, both manifest SHA-256 values) and
-   the pins in `tests/plugin-release-contract.py`,
-   `tests/paseo-host-adapter-contract.py` and the r4-specific assertions in
-   `tests/plugin-archive-contract.py` (manifest version `0.11.2-r5`, the hono
-   overrides).
-3. `npm audit` of the prepared r5 tree must be clean; the upstream allowance for
-   GHSA-fchq-xxfc-3c5m (expires 2027-01-31) should no longer be needed by r5.
-4. Budget disk: r5 adds roughly 0.5–0.8 GB next to retained r4/r3/r2, and the
-   upstream installer needs at least 1536 MiB free; a smaller volume stops at
-   `INSUFFICIENT_DISK` and keeps the old service.
-5. Rollback from rc.6: stop r5 using rc.6, reinstall rc.5, start the retained r4.
-   Do not use rc.5 control modules against an r5 daemon.
+rc.6 (plugin PR #24, published as pre-release `v0.1.5-rc.6`) has a
+`host/` directory byte-identical to rc.5 (all four files have the SHA-256 values
+above), so adopting rc.6 needs no host-file or ConfigMap-content change. It does
+change the runtime pair to r5 (`hono` 4.13.28, `@hono/node-server` 2.1.13).
+Chart 2.2.3 (draft, stacked on this chart) carries that re-key; see the
+[Chart 2.2.3 rc.6 pin guide](2026-12-27-agent-connect-rc6.md). Its exact commit,
+archive and manifest values live only in `plugins/lock.json`.
 
 ## Acceptance
 

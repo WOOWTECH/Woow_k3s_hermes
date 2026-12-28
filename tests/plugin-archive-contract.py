@@ -51,11 +51,12 @@ class PublishedPluginArchiveContract(unittest.TestCase):
         self.assertEqual(hashlib.sha256(lockfile.read_bytes()).hexdigest(), entry["runtime_lock_sha256"])
         manifest = json.loads(package.read_text())
         lock = json.loads(lockfile.read_text())
-        self.assertEqual(manifest["version"], "0.11.2-r4")
+        self.assertEqual(manifest["version"], "0.11.2-r5")
         self.assertEqual(lock["version"], manifest["version"])
         self.assertEqual(manifest["dependencies"]["@getpaseo/cli"], "0.11.2")
         self.assertEqual(entry["runtime"], manifest["version"] + "-" + entry["runtime_lock_sha256"][:12])
-        for name, version in (("cross-spawn", "7.1.1"), ("semver", "7.8.6"), ("ws", "8.23.0")):
+        for name, version in (("cross-spawn", "7.1.1"), ("semver", "7.8.6"), ("ws", "8.23.0"),
+                              ("hono", "4.13.28"), ("@hono/node-server", "2.1.13")):
             self.assertEqual(manifest["overrides"][name], version)
             self.assertEqual(lock["packages"]["node_modules/" + name]["version"], version)
 
