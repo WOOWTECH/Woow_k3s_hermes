@@ -475,7 +475,7 @@ helm diff upgrade hermes . -n hermes -f my-values.yaml   # 如已安裝 helm-dif
 
 ### Hermes 0.23.6 升級與選用插件
 
-Chart 2.2.2 以 digest 固定公開 upstream
+Chart 2.2.3 以 digest 固定公開 upstream
 `nousresearch/hermes-agent:v0.23.6`；它不會改用或假裝重現 PaaS 私有衍生映像。
 既有 release 升級前先匯出並檢查 values，再明確傳回，保留 PVC 名稱、Secret
 引用、網域、sidecar 與每個 instance 的設定：
@@ -512,7 +512,7 @@ profile：
 ```bash
 python3 scripts/stage-optional-plugins.py --list
 python3 scripts/stage-optional-plugins.py \
-  --plugin hermes-paseo --output /tmp/hermes-paseo-0.1.5-rc.5
+  --plugin hermes-paseo --output /tmp/hermes-paseo-0.1.5-rc.6
 python3 scripts/stage-optional-plugins.py \
   --plugin hermes-omnigent --output /tmp/hermes-omnigent-0.1.0-rc.21
 ```
@@ -521,8 +521,9 @@ stage 收據會明列 `installed: false`、`enabled: false`、`paired: false`。
 與原始碼，再依插件本身的人工安裝步驟處理。禁止整包覆寫
 `$HERMES_HOME/plugins`；保留 `plugin-data`、既有插件來源、憑證、啟用清單與配對
 狀態。本 chart 不會自動啟用或配對任何插件。Paseo 固定為插件
-`0.1.5-rc.5`（完整 commit `862c154e49e3f43efbfc339aca8b348eb0c3d09e`）、
-runtime `0.11.2-r4-6ed7631fdc1b`（與 rc.4 相同的 r4 manifest pair）；Paseo `0.17.4` 不相容，不能
+`0.1.5-rc.6`、runtime r5（`0.11.2-r5-…`）；完整 commit、封存 SHA-256 與 manifest pair
+只寫在 `plugins/lock.json`，釘的是已發布 pre-release tag `v0.1.5-rc.6` 指向的 commit；
+Chart 2.2.3 本身仍是草稿（見 [rc.6 釘點指南](docs/migration/2026-12-27-agent-connect-rc6.md)）。Paseo `0.17.4` 不相容，不能
 拿來替換 runtime。詳見 [0.23.6 遷移指南](docs/migration/2026-12-20-hermes-0.23.6.md)。
 
 #### 選用 Agent Connect 主機相容層
@@ -571,7 +572,8 @@ JSON `installed === true` 時，才依已審查的控制流程停止舊服務、
 rc.4 與 rc.5 共用 r4 runtime，退回 rc.4 只換原始碼（用 rc.5 停 r4、還原 rc.4 checkout、
 啟動同一個 r4）；退回 rc.3 時先用 rc.5 停止 r4，才恢復 rc.3/r3；沿用配對、連線標的、帳號、模型與歷史，
 不可將重新配對當成升級步驟。全新安裝仍需登入原生插件流程、審查固定來源與掃描結果，
-再明確啟用。完整 hash、rc.6 說明與待辦的 r5 runtime 審查見
+再明確啟用。r5 runtime pair、先準備後停止與從 rc.6 回退見
+[Chart 2.2.3 rc.6 釘點指南](docs/migration/2026-12-27-agent-connect-rc6.md)；主機檔 hash 見
 [Chart 2.2.2 rc.5 主機檔採用指南](docs/migration/2026-12-27-agent-connect-rc5.md)；
 準備條件及回滾界線見
 [Chart 2.2.1 rc.4 採用指南](docs/migration/2026-12-20-agent-connect-rc4.md)。
