@@ -2,14 +2,18 @@
 # Hermes Agent Custom Image
 # Base: immutable public Hermes Agent v0.23.6 (s6-overlay)
 # Adds: CLI tools + Chromium/Playwright (no kubectl/psql)
+#       + upstream hermes-agent 1.0.1 security fix (Dashboard), applied
+#         with SHA-256 pinned input/output (see patches/)
 # User: managed by s6-overlay (HERMES_UID env)
+# Arch: amd64 and arm64 (TARGETARCH, set by BuildKit)
 #
-# Build:
-#   docker build -t hermes-agent-custom:0.23.6-woow1 \
+# Build (context is this docker/ directory):
+#   docker build -t woow-k3s-hermes-agent:0.23.6-woow2 \
 #     -f Dockerfile.hermes-agent .
 # =============================================================
 ARG HERMES_BASE_IMAGE=docker.io/nousresearch/hermes-agent:v0.23.6@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b
 FROM ${HERMES_BASE_IMAGE}
+ARG TARGETARCH
 
 USER root
 
@@ -56,19 +60,19 @@ ARG YQ_VERSION=v4.44.6
 ARG GH_VERSION=2.73.0
 
 # yq (mikefarah)
-RUN curl -fsSL "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_amd64" \
+RUN curl -fsSL "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_${TARGETARCH}" \
         -o /usr/local/bin/yq \
     && chmod +x /usr/local/bin/yq
 
 # cloudflared
-RUN curl -fsSL "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64" \
+RUN curl -fsSL "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-${TARGETARCH}" \
         -o /usr/local/bin/cloudflared \
     && chmod +x /usr/local/bin/cloudflared
 
 # GitHub CLI
-RUN curl -fsSL "https://github.com/cli/cli/releases/download/v${GH_VERSION}/gh_${GH_VERSION}_linux_amd64.tar.gz" \
+RUN curl -fsSL "https://github.com/cli/cli/releases/download/v${GH_VERSION}/gh_${GH_VERSION}_linux_${TARGETARCH}.tar.gz" \
         | tar xz -C /tmp \
-    && cp /tmp/gh_${GH_VERSION}_linux_amd64/bin/gh /usr/local/bin/gh \
+    && cp /tmp/gh_${GH_VERSION}_linux_${TARGETARCH}/bin/gh /usr/local/bin/gh \
     && rm -rf /tmp/gh_*
 
 # Removed: helm (56MB, no kubeconfig), argocd (179MB, no server), docker (30MB, no socket)
@@ -85,7 +89,8 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 # Google Cloud SDK (standalone tarball — avoids trixie apt issues)
-RUN curl -fsSL https://dl.google.com/dl/cloudsdk/channels/rapid/downloads/google-cloud-cli-linux-x86_64.tar.gz \
+RUN case "${TARGETARCH}" in amd64) GC=x86_64 ;; arm64) GC=arm ;; *) echo "unsupported arch ${TARGETARCH}" >&2; exit 1 ;; esac \
+    && curl -fsSL "https://dl.google.com/dl/cloudsdk/channels/rapid/downloads/google-cloud-cli-linux-${GC}.tar.gz" \
         | tar xz -C /opt \
     && /opt/google-cloud-sdk/install.sh --quiet --usage-reporting false --path-update false \
     && ln -sf /opt/google-cloud-sdk/bin/gcloud /usr/local/bin/gcloud \
@@ -147,5 +152,15 @@ RUN printf '#!/command/with-contenv sh\nchown -R hermes:hermes /opt/hermes/ui-tu
 RUN git config --system user.name "Hermes Bot" \
     && git config --system user.email "hermes@woowtech.io" \
     && git config --system init.defaultBranch main
+
+# ── Layer 8: upstream security fix (last, so nothing can overwrite it) ──
+# Fails the build if the base files, the diff or the patched result do not
+# match the pinned SHA-256 values. Do not move this into an `|| true` step.
+COPY patches/ /tmp/woow-patches/
+RUN sh /tmp/woow-patches/apply-upstream-fixes.sh && rm -rf /tmp/woow-patches
+
+LABEL org.opencontainers.image.source="https://github.com/WOOWTECH/Woow_k3s_hermes" \
+      org.opencontainers.image.description="Hermes Agent 0.23.6 for the WoowTech k3s chart, with the upstream hermes-agent 1.0.1 security fix (Dashboard)" \
+      org.opencontainers.image.version="0.23.6-woow2"
 
 # v0.15: s6-overlay manages user switching, do NOT set USER here
