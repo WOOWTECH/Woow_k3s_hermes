@@ -8,13 +8,15 @@ name: runtime image
 # docker/ (or a manual run on any branch) pushes `<version>-candidate.<sha7>`,
 # never a release tag and never `latest`.
 #
-# Release (needs the owner's separate approval, NOT enabled here): add
-#   tags: ['v*']
-# under `on.push`. A tag run does not rebuild: the `promote` job re-tags the
-# exact digest that values.yaml pins (the one that was tested) as `<version>`.
+# Release: pushing a `v*` chart tag (or a manual run on that tag) does not
+# rebuild. The `promote` job re-tags the exact digest that values.yaml pins
+# (the one that was tested) as `<version>`, refuses to move an existing
+# `<version>` tag to a different digest, and never pushes `latest`.
+# (Path filters are not evaluated for tag pushes.)
 on:
   push:
     branches: ['woow/candidate-*']
+    tags: ['v*']
     paths:
       - 'docker/**'
   workflow_dispatch: {}
@@ -134,7 +136,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   promote:
-    # Release only (tag runs; the tag trigger is not enabled on this branch).
+    # Release only (tag runs).
     name: Promote the pinned candidate
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
@@ -146,9 +148,28 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install values.yaml reader
+        run: python3 -m pip install --quiet pyyaml
       - name: Re-tag the digest values.yaml pins
         run: |
           pinned=$(python3 -c 'import yaml; i=yaml.safe_load(open("values.yaml"))["hermes"]["image"]; print(i["repository"] + "@" + i["tag"].split("@", 1)[1])')
           case "$pinned" in "$IMAGE@sha256:"*) ;; *) echo "::error::values.yaml does not pin $IMAGE by digest"; exit 1 ;; esac
-          docker buildx imagetools create -t "$IMAGE:$VERSION" "$pinned"
+          want=${pinned#*@}
+          digest_of() {
+            docker buildx imagetools inspect "$1" --format '{{json .Manifest}}' \
+              | python3 -c 'import json,sys; print(json.load(sys.stdin)["digest"])'
+          }
+          if have=$(digest_of "$IMAGE:$VERSION" 2>/dev/null); then
+            if [ "$have" != "$want" ]; then
+              echo "::error::$IMAGE:$VERSION already points to $have, not $want; refusing to move it"
+              exit 1
+            fi
+            echo "$IMAGE:$VERSION already points to $want"
+          else
+            docker buildx imagetools create -t "$IMAGE:$VERSION" "$pinned"
+          fi
+          got=$(digest_of "$IMAGE:$VERSION")
+          [ "$got" = "$want" ] || { echo "::error::$IMAGE:$VERSION is $got, expected $want"; exit 1; }
           docker buildx imagetools inspect "$IMAGE:$VERSION"
+          echo "### Released image" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`$IMAGE:$VERSION@$got\`" >> "$GITHUB_STEP_SUMMARY"

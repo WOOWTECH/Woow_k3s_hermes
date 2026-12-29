@@ -30,6 +30,12 @@ assert lock['hermes']['image'] == image['repository'] + ':' + image['tag']
 assert image['repository'] == 'ghcr.io/woowtech/woow-k3s-hermes-agent', image
 tag, _, digest = image['tag'].partition('@')
 assert tag.startswith('0.23.6-woow2') and digest.startswith('sha256:') and len(digest) == 71, image
+# The release pin: the tag image.yml promotes, on the tested digest.
+assert tag == '0.23.6-woow2', image
+assert digest == 'sha256:874abdd738ee659efc0d11dffe64c574832abcaac04f3eb0b12387e708ef98f1', image
+workflow = (root / '.github/workflows/image.yml').read_text()
+assert '\n  VERSION: 0.23.6-woow2\n' in workflow
+assert __import__('re').search(r'-t "\$IMAGE:latest|:latest\b', workflow) is None, 'image.yml must never push latest'
 assert lock['hermes']['base_image'] == ('docker.io/nousresearch/hermes-agent:v0.23.6@'
                                         'sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b')
 

@@ -100,7 +100,7 @@ hermes:
     # derivative. It carries the upstream hermes-agent 1.0.1 security fix
     # (Dashboard). Keep tag + digest together: templates concatenate
     # repository:tag, producing a valid OCI reference.
-    tag: "0.23.6-woow2-candidate.44e8229@sha256:874abdd738ee659efc0d11dffe64c574832abcaac04f3eb0b12387e708ef98f1"
+    tag: "0.23.6-woow2@sha256:874abdd738ee659efc0d11dffe64c574832abcaac04f3eb0b12387e708ef98f1"
     pullPolicy: IfNotPresent
   # Optional Agent Connect host adapter for hermes-paseo v0.1.5-rc.6 (pin in
   # plugins/lock.json; its host/ is byte-identical to rc.5).

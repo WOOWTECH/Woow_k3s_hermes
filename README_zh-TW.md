@@ -489,7 +489,7 @@ helm diff upgrade hermes . -n hermes -f hermes-existing-values.yaml \
   --set-string placeholders.DOMAIN="$DOMAIN" \
   --set-string placeholders.DASHBOARD_PASSWORD="$DASHPASS" \
   --set-string hermes.image.repository=ghcr.io/woowtech/woow-k3s-hermes-agent \
-  --set-string hermes.image.tag=0.23.6-woow2-candidate.44e8229@sha256:874abdd738ee659efc0d11dffe64c574832abcaac04f3eb0b12387e708ef98f1
+  --set-string hermes.image.tag=0.23.6-woow2@sha256:874abdd738ee659efc0d11dffe64c574832abcaac04f3eb0b12387e708ef98f1
 ```
 
 匯出的 image pin 優先於新預設，必須逐 instance 審查後明確選用新 pin。備份還原、
@@ -526,7 +526,7 @@ stage 收據會明列 `installed: false`、`enabled: false`、`paired: false`。
 狀態。本 chart 不會自動啟用或配對任何插件。Paseo 固定為插件
 `0.1.5-rc.6`、runtime r5（`0.11.2-r5-…`）；完整 commit、封存 SHA-256 與 manifest pair
 只寫在 `plugins/lock.json`，釘的是已發布 pre-release tag `v0.1.5-rc.6` 指向的 commit；
-Chart 2.2.3 本身仍是草稿（見 [rc.6 釘點指南](docs/migration/2026-12-27-agent-connect-rc6.md)）。Paseo `0.17.4` 不相容，不能
+Chart 2.2.3 已於 2026-12-28 發布（見 [rc.6 釘點指南](docs/migration/2026-12-27-agent-connect-rc6.md)）。Paseo `0.17.4` 不相容，不能
 拿來替換 runtime。詳見 [0.23.6 遷移指南](docs/migration/2026-12-20-hermes-0.23.6.md)。
 
 #### 選用 Agent Connect 主機相容層
@@ -538,7 +538,7 @@ Chart 2.2.3 本身仍是草稿（見 [rc.6 釘點指南](docs/migration/2026-12-
 hermes:
   image:
     repository: ghcr.io/woowtech/woow-k3s-hermes-agent
-    tag: "0.23.6-woow2-candidate.44e8229@sha256:874abdd738ee659efc0d11dffe64c574832abcaac04f3eb0b12387e708ef98f1"
+    tag: "0.23.6-woow2@sha256:874abdd738ee659efc0d11dffe64c574832abcaac04f3eb0b12387e708ef98f1"
     pullPolicy: IfNotPresent
   paseoHostAdapter:
     enabled: true

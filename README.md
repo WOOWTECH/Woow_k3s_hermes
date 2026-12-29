@@ -528,7 +528,7 @@ helm diff upgrade hermes . -n hermes -f hermes-existing-values.yaml \
   --set-string placeholders.DOMAIN="$DOMAIN" \
   --set-string placeholders.DASHBOARD_PASSWORD="$DASHPASS" \
   --set-string hermes.image.repository=ghcr.io/woowtech/woow-k3s-hermes-agent \
-  --set-string hermes.image.tag=0.23.6-woow2-candidate.44e8229@sha256:874abdd738ee659efc0d11dffe64c574832abcaac04f3eb0b12387e708ef98f1
+  --set-string hermes.image.tag=0.23.6-woow2@sha256:874abdd738ee659efc0d11dffe64c574832abcaac04f3eb0b12387e708ef98f1
 ```
 
 An exported image pin wins over the new default; select the new pin explicitly
@@ -569,7 +569,7 @@ and pairing state. Neither plugin is auto-enabled or paired by this chart.
 Paseo is locked to plugin `0.1.5-rc.6` with runtime r5 (`0.11.2-r5-…`); the
 exact commit, archive SHA-256 and manifest pair are written only in
 `plugins/lock.json`, and the pin is the commit of the published
-`v0.1.5-rc.6` pre-release tag. Chart 2.2.3 itself is still a draft (see the
+`v0.1.5-rc.6` pre-release tag (Chart 2.2.3, released 2026-12-28; see the
 [rc.6 pin guide](docs/migration/2026-12-27-agent-connect-rc6.md)). Paseo `0.17.4`
 is not a compatible runtime substitute.
 See the [0.23.6 migration guide](docs/migration/2026-12-20-hermes-0.23.6.md).
@@ -584,7 +584,7 @@ four-file adapter only on an image that retains the upstream 0.23.6 paths:
 hermes:
   image:
     repository: ghcr.io/woowtech/woow-k3s-hermes-agent
-    tag: "0.23.6-woow2-candidate.44e8229@sha256:874abdd738ee659efc0d11dffe64c574832abcaac04f3eb0b12387e708ef98f1"
+    tag: "0.23.6-woow2@sha256:874abdd738ee659efc0d11dffe64c574832abcaac04f3eb0b12387e708ef98f1"
     pullPolicy: IfNotPresent
   paseoHostAdapter:
     enabled: true
