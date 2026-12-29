@@ -2,7 +2,31 @@
 
 All notable changes to the WoowTech Hermes Agent deployment package.
 
-## [2.2.3] - Unreleased (draft, waits for #9) — Agent Connect rc.6 pin
+## [2.2.4] - 2026-12-29 — Woow-built runtime image
+
+- The chart now runs `ghcr.io/woowtech/woow-k3s-hermes-agent`, built from
+  `docker/Dockerfile.hermes-agent` on the same pinned upstream
+  `nousresearch/hermes-agent:v0.23.6` digest, instead of the upstream image
+  directly. Hermes stays 0.23.6 (`appVersion` unchanged).
+- The build applies the upstream hermes-agent 1.0.1 security fix (Dashboard) as
+  its last layer (`docker/patches/`). The base files, the diff and the patched
+  files are all checked against fixed SHA-256 values; any mismatch fails the
+  build.
+- The Dockerfile now builds for both amd64 and arm64 (`TARGETARCH`).
+- New `.github/workflows/image.yml`: candidate builds push only
+  `<version>-candidate.<sha7>`. A `v*` tag does not rebuild: it re-tags the
+  digest that `values.yaml` pins (the tested one) as `<version>`, refuses to move
+  an existing `<version>` tag to a different digest, and never pushes `latest`.
+- Default image: `ghcr.io/woowtech/woow-k3s-hermes-agent:0.23.6-woow2@sha256:874abdd7…08ef98f1`
+  (amd64 + arm64).
+- `plugins/lock.json` records the chart image and its upstream `base_image`.
+  `tests/runtime-release-contract.sh` checks the pins and that the fix step is
+  fatal and last; `tests/runtime-image-contract.py` checks the patched files
+  inside the image.
+- Existing instances that pin their own image (for example `cindytech1`) keep
+  it; select the new pin per instance only after review.
+
+## [2.2.3] - 2026-12-28 — Agent Connect rc.6 pin
 
 - Re-key `plugins/lock.json` hermes-paseo to `v0.1.5-rc.6` with the r5 runtime
   pair (`hono` 4.13.28, `@hono/node-server` 2.1.13; Paseo CLI 0.11.2). The commit
@@ -27,7 +51,7 @@ All notable changes to the WoowTech Hermes Agent deployment package.
   stay unmounted. No rendered object changes.
 - Version 2.2.3 is a proposal that depends on the owner's decision for 2.2.2.
 
-## [2.2.2] - Unreleased (draft) — Agent Connect rc.5 host files
+## [2.2.2] - 2026-12-28 — Agent Connect rc.5 host files
 
 - Replace `files/paseo-host/dashboard_control.py` with the canonical bytes from
   hermes-paseo `v0.1.5-rc.5` (`862c154e49e3f43efbfc339aca8b348eb0c3d09e`,

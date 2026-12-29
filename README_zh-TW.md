@@ -189,8 +189,9 @@ graph BT
     L5["第 5 層：Playwright + Chromium 148<br/>httpie, yt-dlp"]
     L6["第 6 層：權限修復 + TUI 修復<br/>Dashboard TUI 檔案擁有權"]
     L7["第 7 層：Git 設定<br/>Hermes Bot 身份"]
+    L8["第 8 層：上游 hermes-agent 1.0.1 安全修正（Dashboard）<br/>SHA-256 釘值，不符就建置失敗"]
 
-    BASE --> L1 --> L2 --> L3 --> L4 --> L5 --> L6 --> L7
+    BASE --> L1 --> L2 --> L3 --> L4 --> L5 --> L6 --> L7 --> L8
 ```
 
 ### K3s 資源總覽
@@ -220,7 +221,7 @@ graph LR
 
 | 元件 | 映像 | 端口 | 用途 | Chart 模板 |
 |------|------|------|------|-----------|
-| **Hermes Agent** | `nousresearch/hermes-agent:v0.23.6@sha256:0baca…579b` | 8642（Gateway）, 9119（Dashboard + /chat TUI） | AI 引擎、工具執行、Gateway API、Dashboard + xterm.js 對話 TUI | `templates/hermes-deployment.yaml` |
+| **Hermes Agent** | `ghcr.io/woowtech/woow-k3s-hermes-agent:0.23.6-woow2…`（以 `nousresearch/hermes-agent:v0.23.6@sha256:0baca…579b` 自建） | 8642（Gateway）, 9119（Dashboard + /chat TUI） | AI 引擎、工具執行、Gateway API、Dashboard + xterm.js 對話 TUI | `templates/hermes-deployment.yaml` |
 | **瀏覽器終端** | `ubuntu:24.04` + ttyd 1.7.7 | 7681 | 瀏覽器 TUI — kubectl exec 進入 hermes-agent shell | `templates/terminal.yaml` |
 | **PostgreSQL** | `postgres:15` | 5432 | 資料持久化（對話、記憶、設定） | `templates/postgresql-deployment.yaml` |
 | **Redis** | `redis:7-alpine` | 6379 | 快取、Session 狀態 | `templates/redis-deployment.yaml` |
@@ -475,8 +476,10 @@ helm diff upgrade hermes . -n hermes -f my-values.yaml   # 如已安裝 helm-dif
 
 ### Hermes 0.23.6 升級與選用插件
 
-Chart 2.2.3 以 digest 固定公開 upstream
-`nousresearch/hermes-agent:v0.23.6`；它不會改用或假裝重現 PaaS 私有衍生映像。
+Chart 2.2.4 以 digest 固定 Woow 自建映像：以公開 upstream
+`nousresearch/hermes-agent:v0.23.6` 為底（`docker/Dockerfile.hermes-agent`，由
+`.github/workflows/image.yml` 建置），套用上游 hermes-agent 1.0.1 的安全修正
+（Dashboard），套用前後都以 SHA-256 釘值檢查。它不會改用或假裝重現 PaaS 私有衍生映像。
 既有 release 升級前先匯出並檢查 values，再明確傳回，保留 PVC 名稱、Secret
 引用、網域、sidecar 與每個 instance 的設定：
 
@@ -485,8 +488,8 @@ helm get values hermes -n hermes -o yaml > hermes-existing-values.yaml
 helm diff upgrade hermes . -n hermes -f hermes-existing-values.yaml \
   --set-string placeholders.DOMAIN="$DOMAIN" \
   --set-string placeholders.DASHBOARD_PASSWORD="$DASHPASS" \
-  --set-string hermes.image.repository=docker.io/nousresearch/hermes-agent \
-  --set-string hermes.image.tag=v0.23.6@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b
+  --set-string hermes.image.repository=ghcr.io/woowtech/woow-k3s-hermes-agent \
+  --set-string hermes.image.tag=0.23.6-woow2@sha256:874abdd738ee659efc0d11dffe64c574832abcaac04f3eb0b12387e708ef98f1
 ```
 
 匯出的 image pin 優先於新預設，必須逐 instance 審查後明確選用新 pin。備份還原、
@@ -523,7 +526,7 @@ stage 收據會明列 `installed: false`、`enabled: false`、`paired: false`。
 狀態。本 chart 不會自動啟用或配對任何插件。Paseo 固定為插件
 `0.1.5-rc.6`、runtime r5（`0.11.2-r5-…`）；完整 commit、封存 SHA-256 與 manifest pair
 只寫在 `plugins/lock.json`，釘的是已發布 pre-release tag `v0.1.5-rc.6` 指向的 commit；
-Chart 2.2.3 本身仍是草稿（見 [rc.6 釘點指南](docs/migration/2026-12-27-agent-connect-rc6.md)）。Paseo `0.17.4` 不相容，不能
+Chart 2.2.3 已於 2026-12-28 發布（見 [rc.6 釘點指南](docs/migration/2026-12-27-agent-connect-rc6.md)）。Paseo `0.17.4` 不相容，不能
 拿來替換 runtime。詳見 [0.23.6 遷移指南](docs/migration/2026-12-20-hermes-0.23.6.md)。
 
 #### 選用 Agent Connect 主機相容層
@@ -534,8 +537,8 @@ Chart 2.2.3 本身仍是草稿（見 [rc.6 釘點指南](docs/migration/2026-12-
 ```yaml
 hermes:
   image:
-    repository: docker.io/nousresearch/hermes-agent
-    tag: "v0.23.6@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b"
+    repository: ghcr.io/woowtech/woow-k3s-hermes-agent
+    tag: "0.23.6-woow2@sha256:874abdd738ee659efc0d11dffe64c574832abcaac04f3eb0b12387e708ef98f1"
     pullPolicy: IfNotPresent
   paseoHostAdapter:
     enabled: true

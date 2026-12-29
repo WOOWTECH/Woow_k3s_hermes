@@ -94,11 +94,13 @@ hermes:
   # would roll the Deployment. Never add a new one to a live instance.
   podAnnotations: {}
   image:
-    repository: docker.io/nousresearch/hermes-agent
-    # Public standalone runtime, independently pinned from the private PaaS
-    # derivative. Keep tag + digest together: templates concatenate
+    repository: ghcr.io/woowtech/woow-k3s-hermes-agent
+    # Woow build of the pinned public v0.23.6 runtime (docker/Dockerfile.hermes-agent,
+    # built by .github/workflows/image.yml), independent of the private PaaS
+    # derivative. It carries the upstream hermes-agent 1.0.1 security fix
+    # (Dashboard). Keep tag + digest together: templates concatenate
     # repository:tag, producing a valid OCI reference.
-    tag: "v0.23.6@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b"
+    tag: "0.23.6-woow2@sha256:874abdd738ee659efc0d11dffe64c574832abcaac04f3eb0b12387e708ef98f1"
     pullPolicy: IfNotPresent
   # Optional Agent Connect host adapter for hermes-paseo v0.1.5-rc.6 (pin in
   # plugins/lock.json; its host/ is byte-identical to rc.5).

@@ -2,7 +2,8 @@
   "schema_version": 1,
   "hermes": {
     "version": "0.23.6",
-    "image": "docker.io/nousresearch/hermes-agent:v0.23.6@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b",
+    "image": "ghcr.io/woowtech/woow-k3s-hermes-agent:0.23.6-woow2@sha256:874abdd738ee659efc0d11dffe64c574832abcaac04f3eb0b12387e708ef98f1",
+    "base_image": "docker.io/nousresearch/hermes-agent:v0.23.6@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b",
     "commit": "a6d60eda2aa6d0bf59189a79647ca8e35600a141"
   },
   "plugins": {
