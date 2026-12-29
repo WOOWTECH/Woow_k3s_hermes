@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CI-only functional checks inside the pinned upstream image; synthetic profile only."""
+"""CI-only functional checks inside the pinned chart image; synthetic profile only."""
 from __future__ import annotations
 
 import json
@@ -36,6 +36,17 @@ class RuntimeImageContract(unittest.TestCase):
         self.assertFalse(stamp["dirty"])
         self.assertEqual(stamp["commit"], COMMIT)
         self.assertEqual(marker["revision"], COMMIT)
+
+    def test_upstream_fixes_are_in_the_image(self):
+        # The chart's image must carry the patched files byte-for-byte as pinned
+        # in docker/patches/ (the Woow build applies them as its last layer).
+        import hashlib
+        pins = Path("/chart/docker/patches/upstream-fixes.post.sha256").read_text()
+        self.assertEqual(Path("/etc/woow/hermes-upstream-fixes.sha256").read_text(), pins)
+        for line in pins.splitlines():
+            digest, relative = line.split()
+            actual = hashlib.sha256((Path("/opt/hermes") / relative).read_bytes()).hexdigest()
+            self.assertEqual(actual, digest, relative)
 
     def test_mounted_cli_and_native_module_entrypoint(self):
         command = "/opt/hermes/.venv/bin/hermes"

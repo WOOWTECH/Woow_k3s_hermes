@@ -192,8 +192,9 @@ graph BT
     L5["Layer 5: Playwright + Chromium 148<br/>httpie, yt-dlp"]
     L6["Layer 6: Permissions + TUI fix<br/>Dashboard TUI ownership"]
     L7["Layer 7: Git config<br/>Hermes Bot identity"]
+    L8["Layer 8: upstream hermes-agent 1.0.1 security fix (Dashboard)<br/>SHA-256 pinned, build fails on mismatch"]
 
-    BASE --> L1 --> L2 --> L3 --> L4 --> L5 --> L6 --> L7
+    BASE --> L1 --> L2 --> L3 --> L4 --> L5 --> L6 --> L7 --> L8
 ```
 
 ### K3s Resource Overview
@@ -223,7 +224,7 @@ graph LR
 
 | Component | Image | Port | Purpose | Chart Template |
 |-----------|-------|------|---------|----------------|
-| **Hermes Agent** | `nousresearch/hermes-agent:v0.23.6@sha256:0baca…579b` | 8642 (Gateway), 9119 (Dashboard + /chat TUI) | AI engine, tool execution, Gateway API, Dashboard with xterm.js chat TUI | `templates/hermes-deployment.yaml` |
+| **Hermes Agent** | `ghcr.io/woowtech/woow-k3s-hermes-agent:0.23.6-woow2…` (Woow build of `nousresearch/hermes-agent:v0.23.6@sha256:0baca…579b`) | 8642 (Gateway), 9119 (Dashboard + /chat TUI) | AI engine, tool execution, Gateway API, Dashboard with xterm.js chat TUI | `templates/hermes-deployment.yaml` |
 | **Browser Terminal** | `ubuntu:24.04` + ttyd 1.7.7 | 7681 | Browser-based TUI — kubectl exec into hermes-agent shell | `templates/terminal.yaml` |
 | **PostgreSQL** | `postgres:15` | 5432 | Data persistence (conversations, memory, settings) | `templates/postgresql-deployment.yaml` |
 | **Redis** | `redis:7-alpine` | 6379 | Cache, session state | `templates/redis-deployment.yaml` |
@@ -512,9 +513,11 @@ helm diff upgrade hermes . -n hermes -f my-values.yaml   # if helm-diff plugin i
 
 ### Hermes 0.23.6 upgrade and optional plugins
 
-Chart 2.2.3 selects the public upstream runtime
-`nousresearch/hermes-agent:v0.23.6` by immutable digest. It does not select or
-reproduce the private PaaS derivative. Before upgrading an existing release,
+Chart 2.2.4 selects the Woow build of the public upstream runtime
+`nousresearch/hermes-agent:v0.23.6` (`docker/Dockerfile.hermes-agent`, built by
+`.github/workflows/image.yml`) by immutable digest. That build adds the upstream
+hermes-agent 1.0.1 security fix (Dashboard) with SHA-256 pinned input and output.
+It does not select or reproduce the private PaaS derivative. Before upgrading an existing release,
 export and review its values, then pass that file back explicitly so PVC names,
 credentials references, domains, sidecars, and instance-specific settings stay
 unchanged:
@@ -524,8 +527,8 @@ helm get values hermes -n hermes -o yaml > hermes-existing-values.yaml
 helm diff upgrade hermes . -n hermes -f hermes-existing-values.yaml \
   --set-string placeholders.DOMAIN="$DOMAIN" \
   --set-string placeholders.DASHBOARD_PASSWORD="$DASHPASS" \
-  --set-string hermes.image.repository=docker.io/nousresearch/hermes-agent \
-  --set-string hermes.image.tag=v0.23.6@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b
+  --set-string hermes.image.repository=ghcr.io/woowtech/woow-k3s-hermes-agent \
+  --set-string hermes.image.tag=0.23.6-woow2-candidate.44e8229@sha256:874abdd738ee659efc0d11dffe64c574832abcaac04f3eb0b12387e708ef98f1
 ```
 
 An exported image pin wins over the new default; select the new pin explicitly
@@ -580,8 +583,8 @@ four-file adapter only on an image that retains the upstream 0.23.6 paths:
 ```yaml
 hermes:
   image:
-    repository: docker.io/nousresearch/hermes-agent
-    tag: "v0.23.6@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b"
+    repository: ghcr.io/woowtech/woow-k3s-hermes-agent
+    tag: "0.23.6-woow2-candidate.44e8229@sha256:874abdd738ee659efc0d11dffe64c574832abcaac04f3eb0b12387e708ef98f1"
     pullPolicy: IfNotPresent
   paseoHostAdapter:
     enabled: true
