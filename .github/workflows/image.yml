@@ -1,8 +1,7 @@
 name: runtime image
 
-# Builds docker/Dockerfile.hermes-agent (pinned upstream v0.23.6 + Woow layers
-# + the upstream hermes-agent 1.0.1 security fix for the Dashboard) and pushes
-# it to GHCR.
+# Builds docker/Dockerfile.hermes-agent (pinned upstream v1.1.2 + Woow layers)
+# and pushes it to GHCR.
 #
 # Candidate builds only: a push to a `woow/candidate-*` branch that changes
 # docker/ (or a manual run on any branch) pushes `<version>-candidate.<sha7>`,
@@ -31,7 +30,7 @@ concurrency:
 
 env:
   IMAGE: ghcr.io/woowtech/woow-k3s-hermes-agent
-  VERSION: 0.23.6-woow2
+  VERSION: 1.1.2-woow1
 
 jobs:
   build:

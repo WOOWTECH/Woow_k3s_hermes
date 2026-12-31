@@ -297,7 +297,7 @@ jobs:
           python3 tests/config-writer-contract.py
           python3 scripts/stage-optional-plugins.py --list
 
-      - name: Agent Connect pin is written once and matches the rc.6 tag
+      - name: Agent Connect pin is written once and matches the rc.7 tag
         run: python3 tests/agent-connect-pin-contract.py
 
       - name: Published optional-plugin archive and canonical host contract

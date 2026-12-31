@@ -2,6 +2,35 @@
 
 All notable changes to the WoowTech Hermes Agent deployment package.
 
+## [2.3.0] - draft (local branch, not released) — Hermes 1.1.2, phase 1
+
+- `appVersion` moves to Hermes **1.1.2**: `docker/Dockerfile.hermes-agent` builds on
+  `nousresearch/hermes-agent:v1.1.2@sha256:9f8dd7b1…` (commit `d8778557`). Phase 1 keeps the
+  interface members use: the legacy `hermes dashboard` (`HERMES_DASHBOARD=1`), not the 1.x Webapp.
+  Upstream marks that dashboard deprecated without a removal version.
+- Layer 8 (the 0.23.6 backport of the hermes-agent 1.0.1 Dashboard fix) and `docker/patches/` are
+  removed: v1.1.2 contains the fix. `tests/runtime-release-contract.sh` now checks that it stays gone.
+- New `hermes.firstStartDefaults` (on by default): a cont-init script
+  (`files/first-start/06-woow-1x-defaults`, from an immutable content-named ConfigMap) writes, once and
+  only where `config.yaml` has no value, `display.prompt_suggestions: false`, `cron.proactive: false`,
+  `goals.max_turns: 20`, `plugins.auto_apply: false` and `dashboard.sessions: legacy`, after upstream
+  stage2 and before the gateway and dashboard start (stamp `/opt/data/.woow-k3s-defaults-1x-v1`).
+  Existing instances get the values on their first 1.x start; a member's later change is kept.
+  `tests/config-writer-contract.py` allows only that mount to write `config.yaml`.
+- `HERMES_DASHBOARD_INSECURE` is dropped from the default env (no effect on 1.x). The two
+  instance files under `deploy/woow-k3s/` still set it; drop it there when those instances move.
+- Agent Connect: `plugins/lock.json` hermes-paseo moves to `v0.1.5-rc.7` (pending tag: the reviewed
+  local candidate, runtime `0.11.2-r6-…`, `ws` 8.23.4); host files unchanged. Guide:
+  `docs/migration/2027-01-01-agent-connect-rc7.md`. `tests/plugin-archive-contract.py` accepts
+  `HERMES_PASEO_ARCHIVE=<file>` to check a local archive of the pinned commit.
+- **PENDING IMAGE DIGEST:** `hermes.image.tag` is `1.1.2-woow1` without a digest until image.yml
+  builds and tests the candidate; the release contract allows that only with the PENDING sentence in
+  `plugins/lock.json`. Do not release this chart before the digest is pinned.
+- Data: the first 1.x start migrates `config.yaml` (56 to 61) and `state.db` (34 to 35). Rolling an
+  instance back to 2.2.4 needs a copy of `/opt/data` taken before the upgrade. The PaaS backup/restore
+  reader (`paas-portability` `hermes.py`) already rejects 0.23.6 data and also rejects 1.1.2 data; it is
+  not changed here (owner approval needed).
+
 ## [2.2.4] - 2026-12-29 — Woow-built runtime image
 
 - The chart now runs `ghcr.io/woowtech/woow-k3s-hermes-agent`, built from

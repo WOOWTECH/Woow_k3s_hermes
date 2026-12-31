@@ -19,7 +19,11 @@ Checked on the default render and every committed instance file:
     the hook's first statement, so it finishes before s6 starts the Dashboard;
     moving it to an init container needs an owner-approved restart of that pod;
   * the `<instance>-toolsets-override` ConfigMap (a yq script on config.yaml kept
-    only to match one live object) is never mounted, so nothing executes it.
+    only to match one live object) is never mounted, so nothing executes it;
+  * chart 2.3.0 (Hermes 1.x): a mounted ConfigMap script may write config.yaml only when it
+    is mounted into the agent's /etc/cont-init.d/ and nowhere else. s6 runs cont-init.d
+    after stage2 and before it starts the gateway and the Dashboard: the fix the HA
+    add-on used for F6. The first-start defaults hook (files/first-start/) is one.
 """
 from __future__ import annotations
 
@@ -70,6 +74,34 @@ def boot_scripts(docs: list[dict]) -> list[tuple[str, str]]:
     return found
 
 
+CONT_INIT = "/etc/cont-init.d/"
+
+
+def cont_init_only_keys(docs: list[dict]) -> set[tuple[str, str]]:
+    """(configmap, key) pairs whose every mount is a file in the hermes-agent's /etc/cont-init.d/."""
+    where: dict[tuple[str, str], set[str]] = {}
+    for doc in docs:
+        if doc["kind"] not in ("Deployment", "StatefulSet", "DaemonSet"):
+            continue
+        pod = doc["spec"]["template"]["spec"]
+        volumes = {v["name"]: v["configMap"] for v in pod.get("volumes") or [] if "configMap" in v}
+        for group in ("initContainers", "containers"):
+            for container in pod.get(group) or []:
+                for mount in container.get("volumeMounts") or []:
+                    cm = volumes.get(mount["name"])
+                    if cm is None:
+                        continue
+                    agent = group == "containers" and container["name"] == "hermes-agent"
+                    items = cm.get("items") or []
+                    for item in items or [{"key": "*", "path": "*"}]:
+                        if mount.get("subPath") and mount["subPath"] != item["path"]:
+                            continue
+                        path = mount["mountPath"] if mount.get("subPath") else mount["mountPath"].rstrip("/") + "/" + item["path"]
+                        ok = agent and bool(mount.get("subPath")) and path.startswith(CONT_INIT) and "/" not in path[len(CONT_INIT):]
+                        where.setdefault((cm["name"], item["key"]), set()).add("ok" if ok else path)
+    return {pair for pair, paths in where.items() if paths == {"ok"}}
+
+
 def mounted_configmaps(docs: list[dict]) -> set[str]:
     names = set()
     for doc in docs:
@@ -96,8 +128,11 @@ class ConfigWriterContract(unittest.TestCase):
                 continue
             self.assertIsNone(WRITER.search(text), f"{label}: {where} writes config.yaml at boot")
         configmaps = {doc["metadata"]["name"]: doc for doc in docs if doc["kind"] == "ConfigMap"}
+        pre_service = cont_init_only_keys(docs)
         for name in sorted(mounted_configmaps(docs) & configmaps.keys()):
             for key, value in (configmaps[name].get("data") or {}).items():
+                if (name, key) in pre_service:
+                    continue
                 self.assertIsNone(WRITER.search(str(value)),
                                   f"{label}: mounted ConfigMap {name}/{key} writes config.yaml")
         overrides = {doc["metadata"]["name"] for doc in docs
@@ -126,6 +161,27 @@ class ConfigWriterContract(unittest.TestCase):
                       "--set-string", f"hermes.lifecyclePostStart={hook}")
         with self.assertRaises(AssertionError):
             self.check("values.yaml", docs)
+
+    def test_first_start_defaults_run_from_cont_init_only(self):
+        docs = render(ROOT / "values.yaml", "--set", "instance=fresh")
+        names = {doc["metadata"]["name"] for doc in docs if doc["kind"] == "ConfigMap"
+                 and doc["metadata"]["name"].startswith("fresh-first-start-")}
+        self.assertEqual(len(names), 1, "the first-start defaults ConfigMap is rendered by default")
+        self.assertIn((names.pop(), "06-woow-1x-defaults"), cont_init_only_keys(docs))
+
+    def test_guard_detects_the_first_start_script_mounted_elsewhere(self):
+        # Negative control: the same writer mounted outside /etc/cont-init.d (e.g. run from postStart) is rejected.
+        docs = render(ROOT / "values.yaml", "--set", "instance=fresh")
+        deployment = next(doc for doc in docs if doc["kind"] == "Deployment" and doc["metadata"]["name"] == "fresh")
+        container = deployment["spec"]["template"]["spec"]["containers"][0]
+        container["volumeMounts"].append({"name": "hermes-first-start", "mountPath": "/opt/woow/06-woow-1x-defaults",
+                                          "subPath": "06-woow-1x-defaults", "readOnly": True})
+        with self.assertRaises(AssertionError):
+            self.check("values.yaml", docs)
+
+    def test_first_start_defaults_can_be_turned_off(self):
+        docs = render(ROOT / "values.yaml", "--set", "instance=fresh", "--set", "hermes.firstStartDefaults.enabled=false")
+        self.assertFalse([doc for doc in docs if doc["kind"] == "ConfigMap" and "-first-start-" in doc["metadata"]["name"]])
 
     def test_guard_detects_a_mounted_toolsets_override(self):
         docs = render(ROOT / "deploy/woow-k3s/hermes-hermes.yaml")

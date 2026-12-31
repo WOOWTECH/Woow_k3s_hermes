@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""The Agent Connect rc.6 pin: written once, checked against the published tag.
+"""The Agent Connect rc.7 pin: written once, checked against the published tag.
 
 `plugins/lock.json` (plugins.hermes-paseo) is the only place this repository names the
-plugin commit, its archive SHA-256 and the r5 runtime manifest pair. The ConfigMap
+plugin commit, its archive SHA-256 and the r6 runtime manifest pair. The ConfigMap
 template, the staging script and every contract test read them from there, so
 re-keying to the released commit is an edit of that one entry. This check enforces it:
 
   * no other tracked file repeats the pinned commit, archive SHA-256 or manifest hashes,
     or names the reviewed candidate commit;
-  * while tag v0.1.5-rc.6 does not exist, the pin must be the reviewed candidate
-    (plugin draft PR #24 head), the lock notes must start with the PENDING sentence and
-    docs/migration/2026-12-27-agent-connect-rc6.md must carry the PENDING notice
+  * while tag v0.1.5-rc.7 does not exist, the pin must be the reviewed candidate
+    (local r55 candidate, one commit on rc.6), the lock notes must start with the PENDING sentence and
+    docs/migration/2027-01-01-agent-connect-rc7.md must carry the PENDING notice
     (this chart stays a draft; nothing here is a release);
   * once the tag exists, the pinned commit must equal the commit the tag points to and
     both PENDING markers must be gone, so this check turns red on the first run after
-    rc.6 is tagged until the lock is re-keyed.
+    rc.7 is tagged until the lock is re-keyed.
 
 The archive SHA-256, host files and runtime manifests at the pinned commit are verified
 by tests/plugin-archive-contract.py (it downloads archive/<commit>.tar.gz).
@@ -30,13 +30,13 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCK_PATH = ROOT / "plugins/lock.json"
-GUIDE = ROOT / "docs/migration/2026-12-27-agent-connect-rc6.md"
+GUIDE = ROOT / "docs/migration/2027-01-01-agent-connect-rc7.md"
 SELF = "tests/agent-connect-pin-contract.py"
-TAG = "v0.1.5-rc.6"
-# Reviewed rc.6 candidate (plugin draft PR #24 head); valid only while the tag does not exist.
-CANDIDATE = "1afcf35486ee3fa52900e200043f1eb20be6a5cf"
-NOTES_PENDING = "PENDING rc.6 TAG"
-GUIDE_PENDING = r"^> \*\*PENDING until plugin `0\.1\.5-rc\.6` is tagged"
+TAG = "v0.1.5-rc.7"
+# Reviewed rc.7 candidate (local r55 branch rc7-candidate-r55); valid only while the tag does not exist.
+CANDIDATE = "50acce81597def9dda2cca1118b75473f649958d"
+NOTES_PENDING = "PENDING rc.7 TAG"
+GUIDE_PENDING = r"^> \*\*PENDING until plugin `0\.1\.5-rc\.7` is tagged"
 
 failures: list[str] = []
 
@@ -68,7 +68,7 @@ for name in tracked.decode().split("\0"):
         if value and value in text:
             failures.append(f"{name} repeats the pinned {field}; read it from plugins/lock.json instead")
     if CANDIDATE != commit and CANDIDATE in text:
-        failures.append(f"{name} names the rc.6 candidate commit")
+        failures.append(f"{name} names the rc.7 candidate commit")
 
 markers = {
     "notes": entry.get("notes", "").startswith(NOTES_PENDING),

@@ -13,7 +13,7 @@ instance in namespace "hermes" is literally "hermes").
 {{- required "instance is required (the live object name prefix, e.g. \"hermes\" or \"cindytech1\")" .Values.instance -}}
 {{- end -}}
 
-{{/* Content-addressed ConfigMap: four canonical rc.5/rc.6 host files (byte-identical) for core 0.23.6. */}}
+{{/* Content-addressed ConfigMap: four canonical rc.5/rc.6/rc.7 host files (byte-identical) for core 1.1.2. */}}
 {{- define "hermes.paseoHostAdapterName" -}}
 {{- $files := printf "%s\n%s\n%s\n%s" (.Files.Get "files/paseo-host/hermes") (.Files.Get "files/paseo-host/dashboard_control.py") (.Files.Get "files/paseo-host/profile_lifecycle.py") (.Files.Get "files/paseo-host/resource_limits.py") -}}
 {{- /* ConfigMap names allow 253 characters. A valid Deployment instance is at
@@ -21,6 +21,26 @@ instance in namespace "hermes" is literally "hermes").
       the whole name to 63 could discard the hash and make immutable updates or
       distinct long instance names collide. */ -}}
 {{- printf "%s-paseo-host-%s" (include "hermes.instance" .) (sha256sum $files | trunc 12) -}}
+{{- end -}}
+
+{{/* key=value lines for files/first-start/06-woow-1x-defaults, sorted by key. */}}
+{{- define "hermes.firstStartDefaults" -}}
+{{- $s := .Values.hermes.firstStartDefaults.settings | default dict -}}
+{{- range $k := keys $s | sortAlpha }}
+{{- $v := index $s $k -}}
+{{- if not (regexMatch "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$" $k) -}}
+{{- fail (printf "hermes.firstStartDefaults.settings: %q is not a dotted config key" $k) -}}
+{{- end -}}
+{{- if regexMatch "[\\n=]" (toString $v) -}}
+{{- fail (printf "hermes.firstStartDefaults.settings.%s: the value may not contain a newline or '='" $k) -}}
+{{- end }}
+{{ $k }}={{ $v }}
+{{- end -}}
+{{- end -}}
+
+{{/* Content-addressed like the Paseo adapter: a changed script or default list rolls the pod. */}}
+{{- define "hermes.firstStartName" -}}
+{{- printf "%s-first-start-%s" (include "hermes.instance" .) (sha256sum (printf "%s\n%s" (.Files.Get "files/first-start/06-woow-1x-defaults") (include "hermes.firstStartDefaults" .)) | trunc 12) -}}
 {{- end -}}
 
 {{- define "hermes.assertPaseoHostAdapter" -}}

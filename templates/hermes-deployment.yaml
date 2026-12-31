@@ -95,6 +95,16 @@ spec:
           subPath: hermes
           readOnly: true
         {{- end }}
+        {{- if $h.firstStartDefaults.enabled }}
+        - name: hermes-first-start
+          mountPath: /etc/cont-init.d/06-woow-1x-defaults
+          subPath: 06-woow-1x-defaults
+          readOnly: true
+        - name: hermes-first-start
+          mountPath: /etc/woow-k3s/first-start-defaults
+          subPath: first-start-defaults
+          readOnly: true
+        {{- end }}
         {{- if $h.sharedVolumes.enabled }}
         - {mountPath: /shared-pw, name: playwright-shared}
         - {mountPath: /shared-tools, name: tools-shared}
@@ -116,6 +126,15 @@ spec:
           - {key: dashboard_control.py, path: dashboard_control.py}
           - {key: profile_lifecycle.py, path: profile_lifecycle.py}
           - {key: resource_limits.py, path: resource_limits.py}
+      {{- end }}
+      {{- if $h.firstStartDefaults.enabled }}
+      - name: hermes-first-start
+        configMap:
+          name: {{ include "hermes.firstStartName" . }}
+          defaultMode: 0555
+          items:
+          - {key: 06-woow-1x-defaults, path: 06-woow-1x-defaults}
+          - {key: first-start-defaults, path: first-start-defaults}
       {{- end }}
       {{- if $h.sharedVolumes.enabled }}
       - name: playwright-shared

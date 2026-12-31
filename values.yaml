@@ -95,18 +95,38 @@ hermes:
   podAnnotations: {}
   image:
     repository: ghcr.io/woowtech/woow-k3s-hermes-agent
-    # Woow build of the pinned public v0.23.6 runtime (docker/Dockerfile.hermes-agent,
+    # Woow build of the pinned public v1.1.2 runtime (docker/Dockerfile.hermes-agent,
     # built by .github/workflows/image.yml), independent of the private PaaS
-    # derivative. It carries the upstream hermes-agent 1.0.1 security fix
+    # derivative. v1.1.2 contains the upstream hermes-agent 1.0.1 security fix
     # (Dashboard). Keep tag + digest together: templates concatenate
     # repository:tag, producing a valid OCI reference.
-    tag: "0.23.6-woow2@sha256:874abdd738ee659efc0d11dffe64c574832abcaac04f3eb0b12387e708ef98f1"
+    # PENDING IMAGE DIGEST (chart 2.3.0 draft): append @sha256:<digest> of the
+    # tested image.yml candidate before release (see plugins/lock.json notes).
+    tag: "1.1.2-woow1"
     pullPolicy: IfNotPresent
-  # Optional Agent Connect host adapter for hermes-paseo v0.1.5-rc.6 (pin in
-  # plugins/lock.json; its host/ is byte-identical to rc.5).
+  # Optional Agent Connect host adapter for hermes-paseo v0.1.5-rc.7 (pin in
+  # plugins/lock.json; its host/ is byte-identical to rc.5/rc.6).
   # Disabled by default. When enabled, the chart mounts the four reviewed host
   # files read-only and replaces only the container's Hermes CLI path. It does
   # not install/enable/update the plugin, pair a remote, or write credentials.
+  # Hermes 1.x (chart 2.3.0): config.yaml defaults written on the first start, before the gateway and the
+  # dashboard start (files/first-start/06-woow-1x-defaults, mounted into /etc/cont-init.d from a
+  # ConfigMap; the chart has no provisioning unit). A key is written only while config.yaml has no
+  # value for it, once (stamp /opt/data/.woow-k3s-defaults-1x-v1), so a member's later choice is
+  # kept. The values match the Podman stack's woow-provision and config/golden-config.yaml.
+  firstStartDefaults:
+    enabled: true
+    settings:
+      # 1.x default true: one extra model request per reply
+      display.prompt_suggestions: "false"
+      # 1.x default true: Hermes proposes cron jobs on its own
+      cron.proactive: "false"
+      # 1.x default 250
+      goals.max_turns: "20"
+      # 1.x default true: unattended plugin updates replace the pinned plugins
+      plugins.auto_apply: "false"
+      # 1.x reads unset as "gateway"; keep the 0.23.6 legacy dashboard sessions
+      dashboard.sessions: legacy
   paseoHostAdapter:
     enabled: false
     # Required when enabled. Exact browser-visible Dashboard origin, with no
@@ -210,7 +230,6 @@ hermes:
     # operator's stopped intent) always wins on subsequent boots.
     - {name: HERMES_GATEWAY_BOOTSTRAP_STATE, value: "running"}
     - {name: HERMES_DASHBOARD, value: "1"}
-    - {name: HERMES_DASHBOARD_INSECURE, value: "1"}
     - {name: HERMES_UID, value: "1000"}
     - {name: HERMES_GID, value: "1000"}
     - {name: API_SERVER_ENABLED, value: "true"}

@@ -1,22 +1,23 @@
 {
   "schema_version": 1,
   "hermes": {
-    "version": "0.23.6",
-    "image": "ghcr.io/woowtech/woow-k3s-hermes-agent:0.23.6-woow2@sha256:874abdd738ee659efc0d11dffe64c574832abcaac04f3eb0b12387e708ef98f1",
-    "base_image": "docker.io/nousresearch/hermes-agent:v0.23.6@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b",
-    "commit": "a6d60eda2aa6d0bf59189a79647ca8e35600a141"
+    "version": "1.1.2",
+    "image": "ghcr.io/woowtech/woow-k3s-hermes-agent:1.1.2-woow1",
+    "base_image": "docker.io/nousresearch/hermes-agent:v1.1.2@sha256:9f8dd7b15c93167a77a9fc0b72eca822d1ff35c322f5cdd0381c3bb18ca3d312",
+    "commit": "d8778557d325ba4ad5c7da02ec9717c7e7b72e66",
+    "notes": "PENDING IMAGE DIGEST: 1.1.2-woow1 is not built by image.yml yet. After the candidate build, set values.yaml hermes.image.tag and this image to 1.1.2-woow1@sha256:<tested digest> and drop this sentence."
   },
   "plugins": {
     "hermes-paseo": {
       "repository": "WOOWTECH/hermes-paseo-plugin",
-      "tag": "v0.1.5-rc.6",
-      "version": "0.1.5-rc.6",
-      "commit": "d16b7ec0b6699aebf4bc1240ef0653777341dc51",
-      "archive_sha256": "083ae44d059a731f7dd8e578ee88d75a58affc9f4c7725317a09bebac5e5aada",
-      "runtime": "0.11.2-r5-fbfb05455059",
-      "notes": "Released pre-release v0.1.5-rc.6 (squash of plugin PR #24; same tree as the reviewed candidate). host/ is byte-identical to rc.5; runtime r5 (hono 4.13.28, @hono/node-server 2.1.13), Paseo CLI remains 0.11.2. Prepare successfully before stopping an existing daemon; retain r4/r3/r2 rollback data; stop r5 with rc.6 before restoring rc.5/r4. Staging does not install, enable or pair.",
-      "runtime_manifest_sha256": "6520125eede835611b0bef1fac5a1c01e5c39b0ad0d6c595ba7365c8c01dfd45",
-      "runtime_lock_sha256": "fbfb054550590e629cb13dbf80aa98002d6bb674bf612687b0da9e2df5a4d8d7",
+      "tag": "v0.1.5-rc.7",
+      "version": "0.1.5-rc.7",
+      "commit": "50acce81597def9dda2cca1118b75473f649958d",
+      "archive_sha256": "f5e9d4e3d36e5de1b0cfd5f4dfcae7861941a2e479a9b8b34aeba2d2dd6979b2",
+      "runtime": "0.11.2-r6-5f7513d7a894",
+      "notes": "PENDING rc.7 TAG: reviewed local candidate (one commit on v0.1.5-rc.6; ws 8.23.4, runtime r6), not on GitHub yet; archive_sha256 is git archive of that commit with gzip -n (the method reproduces rc.6's GitHub archive) and must be re-read from GitHub's archive/<commit>.tar.gz once the plugin PR exists. host/ is byte-identical to rc.5/rc.6. Prepare successfully before stopping an existing daemon; retain r5/r4/r3/r2 rollback data; stop r6 with rc.7 before restoring an older release. Staging does not install, enable or pair.",
+      "runtime_manifest_sha256": "9d619f25c54e32f3af39f8c25e5ec2313de4010376fcd61557fc0bd1803b773c",
+      "runtime_lock_sha256": "5f7513d7a894d2acdebbd6086df3ec9087f6ca69588c908af3914002a710ecad",
       "host_adapter_sha256": {
         "hermes": "5f21791f51db6a44233e4817cf7cfe733b7851e08dcc6c99dddcfc59918e8bf1",
         "dashboard_control.py": "10a3e345b62e8ebf046aeef337f1d24f636de8ac33886bd6cd1b21b1a65f6221",

@@ -1,17 +1,16 @@
 # =============================================================
 # Hermes Agent Custom Image
-# Base: immutable public Hermes Agent v0.23.6 (s6-overlay)
+# Base: immutable public Hermes Agent v1.1.2 (s6-overlay)
 # Adds: CLI tools + Chromium/Playwright (no kubectl/psql)
-#       + upstream hermes-agent 1.0.1 security fix (Dashboard), applied
-#         with SHA-256 pinned input/output (see patches/)
+#       (v1.1.2 contains the upstream hermes-agent 1.0.1 Dashboard fix)
 # User: managed by s6-overlay (HERMES_UID env)
 # Arch: amd64 and arm64 (TARGETARCH, set by BuildKit)
 #
 # Build (context is this docker/ directory):
-#   docker build -t woow-k3s-hermes-agent:0.23.6-woow2 \
+#   docker build -t woow-k3s-hermes-agent:1.1.2-woow1 \
 #     -f Dockerfile.hermes-agent .
 # =============================================================
-ARG HERMES_BASE_IMAGE=docker.io/nousresearch/hermes-agent:v0.23.6@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b
+ARG HERMES_BASE_IMAGE=docker.io/nousresearch/hermes-agent:v1.1.2@sha256:9f8dd7b15c93167a77a9fc0b72eca822d1ff35c322f5cdd0381c3bb18ca3d312
 FROM ${HERMES_BASE_IMAGE}
 ARG TARGETARCH
 
@@ -153,14 +152,11 @@ RUN git config --system user.name "Hermes Bot" \
     && git config --system user.email "hermes@woowtech.io" \
     && git config --system init.defaultBranch main
 
-# ── Layer 8: upstream security fix (last, so nothing can overwrite it) ──
-# Fails the build if the base files, the diff or the patched result do not
-# match the pinned SHA-256 values. Do not move this into an `|| true` step.
-COPY patches/ /tmp/woow-patches/
-RUN sh /tmp/woow-patches/apply-upstream-fixes.sh && rm -rf /tmp/woow-patches
+# ── Layer 8 (the 0.23.6 backport of the hermes-agent 1.0.1 Dashboard fix) was
+#    removed in chart 2.3.0: Hermes v1.1.2 already contains that fix.
 
 LABEL org.opencontainers.image.source="https://github.com/WOOWTECH/Woow_k3s_hermes" \
-      org.opencontainers.image.description="Hermes Agent 0.23.6 for the WoowTech k3s chart, with the upstream hermes-agent 1.0.1 security fix (Dashboard)" \
-      org.opencontainers.image.version="0.23.6-woow2"
+      org.opencontainers.image.description="Hermes Agent 1.1.2 for the WoowTech k3s chart" \
+      org.opencontainers.image.version="1.1.2-woow1"
 
 # v0.15: s6-overlay manages user switching, do NOT set USER here

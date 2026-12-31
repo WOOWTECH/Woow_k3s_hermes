@@ -21,17 +21,17 @@ SPEC.loader.exec_module(MODULE)
 
 class PluginReleaseContract(unittest.TestCase):
     def test_exact_compatibility_lock(self):
-        self.assertEqual(LOCK["hermes"]["version"], "0.23.6")
-        self.assertEqual(LOCK["hermes"]["commit"], "a6d60eda2aa6d0bf59189a79647ca8e35600a141")
+        self.assertEqual(LOCK["hermes"]["version"], "1.1.2")
+        self.assertEqual(LOCK["hermes"]["commit"], "d8778557d325ba4ad5c7da02ec9717c7e7b72e66")
         paseo = LOCK["plugins"]["hermes-paseo"]
         # The commit/archive/manifest pin is written once, in plugins/lock.json;
         # tests/agent-connect-pin-contract.py checks it against the published tag.
-        self.assertEqual(paseo["version"], "0.1.5-rc.6")
+        self.assertEqual(paseo["version"], "0.1.5-rc.7")
         self.assertEqual(paseo["tag"], "v" + paseo["version"])
         self.assertRegex(paseo["commit"], r"^[0-9a-f]{40}$")
         for field in ("archive_sha256", "runtime_manifest_sha256", "runtime_lock_sha256"):
             self.assertRegex(paseo[field], r"^[0-9a-f]{64}$", field)
-        self.assertEqual(paseo["runtime"], "0.11.2-r5-" + paseo["runtime_lock_sha256"][:12])
+        self.assertEqual(paseo["runtime"], "0.11.2-r6-" + paseo["runtime_lock_sha256"][:12])
         self.assertNotIn("0.17.4", paseo["runtime"])
         omni = LOCK["plugins"]["hermes-omnigent"]
         self.assertEqual(omni["version"], "0.1.0-rc.21")

@@ -1,0 +1,19 @@
+{{- $h := .Values.hermes -}}
+{{- if $h.firstStartDefaults.enabled }}
+{{- /* Chart 2.3.0 (Hermes 1.x): first-start config.yaml defaults, run by s6 from /etc/cont-init.d before the
+      gateway and the dashboard start (files/first-start/06-woow-1x-defaults). */}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "hermes.firstStartName" . }}
+  namespace: {{ include "hermes.ns" . }}
+  labels:
+    app: {{ include "hermes.instance" . }}
+    app.kubernetes.io/component: first-start-defaults
+immutable: true
+data:
+  06-woow-1x-defaults: |
+{{ .Files.Get "files/first-start/06-woow-1x-defaults" | indent 4 }}
+  first-start-defaults: |
+{{ include "hermes.firstStartDefaults" . | trim | indent 4 }}
+{{- end }}

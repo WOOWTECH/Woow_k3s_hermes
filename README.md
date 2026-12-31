@@ -511,6 +511,17 @@ helm template hermes . -n hermes -f my-values.yaml \
 helm diff upgrade hermes . -n hermes -f my-values.yaml   # if helm-diff plugin installed
 ```
 
+### Hermes 1.1.2 (chart 2.3.0, draft: phase 1)
+
+Chart 2.3.0 moves the runtime image to Hermes 1.1.2 and keeps the legacy
+dashboard members use (`HERMES_DASHBOARD=1`; the 1.x Webapp is not switched on).
+On the first start a cont-init script writes the 1.x defaults that would
+otherwise cost model requests or update plugins on their own
+(`hermes.firstStartDefaults`), only where `config.yaml` has no value. The first
+1.x start migrates `config.yaml` and `state.db`; take a copy of `/opt/data`
+before upgrading an instance. See [CHANGELOG](CHANGELOG.md) 2.3.0; the image
+digest is still pending.
+
 ### Hermes 0.23.6 upgrade and optional plugins
 
 Chart 2.2.4 selects the Woow build of the public upstream runtime
@@ -556,7 +567,7 @@ explicit and does not access a Hermes profile:
 ```bash
 python3 scripts/stage-optional-plugins.py --list
 python3 scripts/stage-optional-plugins.py \
-  --plugin hermes-paseo --output /tmp/hermes-paseo-0.1.5-rc.6
+  --plugin hermes-paseo --output /tmp/hermes-paseo-0.1.5-rc.7
 python3 scripts/stage-optional-plugins.py \
   --plugin hermes-omnigent --output /tmp/hermes-omnigent-0.1.0-rc.21
 ```
@@ -566,10 +577,11 @@ The staged receipt says `installed: false`, `enabled: false`, and
 install instructions. Never replace `$HERMES_HOME/plugins` wholesale; preserve
 `plugin-data`, existing source folders, credentials, enabled-plugin settings,
 and pairing state. Neither plugin is auto-enabled or paired by this chart.
-Paseo is locked to plugin `0.1.5-rc.6` with runtime r5 (`0.11.2-r5-…`); the
-exact commit, archive SHA-256 and manifest pair are written only in
-`plugins/lock.json`, and the pin is the commit of the published
-`v0.1.5-rc.6` pre-release tag (Chart 2.2.3, released 2026-12-28; see the
+Paseo is locked to plugin `0.1.5-rc.7` with runtime r6 (`0.11.2-r6-…`, `ws`
+8.23.4); the exact commit, archive SHA-256 and manifest pair are written only in
+`plugins/lock.json`. Chart 2.3.0 (draft) pins the reviewed rc.7 candidate until
+the `v0.1.5-rc.7` tag exists (see the
+[rc.7 pin guide](docs/migration/2027-01-01-agent-connect-rc7.md); rc.6:
 [rc.6 pin guide](docs/migration/2026-12-27-agent-connect-rc6.md)). Paseo `0.17.4`
 is not a compatible runtime substitute.
 See the [0.23.6 migration guide](docs/migration/2026-12-20-hermes-0.23.6.md).

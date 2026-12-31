@@ -515,7 +515,7 @@ profile：
 ```bash
 python3 scripts/stage-optional-plugins.py --list
 python3 scripts/stage-optional-plugins.py \
-  --plugin hermes-paseo --output /tmp/hermes-paseo-0.1.5-rc.6
+  --plugin hermes-paseo --output /tmp/hermes-paseo-0.1.5-rc.7
 python3 scripts/stage-optional-plugins.py \
   --plugin hermes-omnigent --output /tmp/hermes-omnigent-0.1.0-rc.21
 ```
@@ -524,9 +524,9 @@ stage 收據會明列 `installed: false`、`enabled: false`、`paired: false`。
 與原始碼，再依插件本身的人工安裝步驟處理。禁止整包覆寫
 `$HERMES_HOME/plugins`；保留 `plugin-data`、既有插件來源、憑證、啟用清單與配對
 狀態。本 chart 不會自動啟用或配對任何插件。Paseo 固定為插件
-`0.1.5-rc.6`、runtime r5（`0.11.2-r5-…`）；完整 commit、封存 SHA-256 與 manifest pair
-只寫在 `plugins/lock.json`，釘的是已發布 pre-release tag `v0.1.5-rc.6` 指向的 commit；
-Chart 2.2.3 已於 2026-12-28 發布（見 [rc.6 釘點指南](docs/migration/2026-12-27-agent-connect-rc6.md)）。Paseo `0.17.4` 不相容，不能
+`0.1.5-rc.7`、runtime r6（`0.11.2-r6-…`，`ws` 8.23.4）；完整 commit、封存 SHA-256 與 manifest pair
+只寫在 `plugins/lock.json`。Chart 2.3.0（草稿）在 `v0.1.5-rc.7` tag 出來前釘的是審過的候選
+（見 [rc.7 釘點指南](docs/migration/2027-01-01-agent-connect-rc7.md)；rc.6 見 [rc.6 釘點指南](docs/migration/2026-12-27-agent-connect-rc6.md)）。Paseo `0.17.4` 不相容，不能
 拿來替換 runtime。詳見 [0.23.6 遷移指南](docs/migration/2026-12-20-hermes-0.23.6.md)。
 
 #### 選用 Agent Connect 主機相容層
