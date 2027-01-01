@@ -184,7 +184,7 @@ sequenceDiagram
 
 ```mermaid
 graph BT
-    BASE["nousresearch/hermes-agent:v0.23.6@sha256<br/>(s6-overlay, pinned public runtime)"]
+    BASE["nousresearch/hermes-agent:v1.1.2@sha256<br/>(s6-overlay, pinned public runtime, commit d8778557)"]
     L1["Layer 1: apt packages<br/>jq, fd, rsync, mosh, git-lfs, nmap, imagemagick"]
     L2["Layer 2: Binary downloads<br/>yq v4.44.6, cloudflared, gh CLI v2.73"]
     L3["Layer 3: Google Cloud SDK<br/>gcloud, gsutil, bq"]
@@ -192,9 +192,8 @@ graph BT
     L5["Layer 5: Playwright + Chromium 148<br/>httpie, yt-dlp"]
     L6["Layer 6: Permissions + TUI fix<br/>Dashboard TUI ownership"]
     L7["Layer 7: Git config<br/>Hermes Bot identity"]
-    L8["Layer 8: upstream hermes-agent 1.0.1 security fix (Dashboard)<br/>SHA-256 pinned, build fails on mismatch"]
 
-    BASE --> L1 --> L2 --> L3 --> L4 --> L5 --> L6 --> L7 --> L8
+    BASE --> L1 --> L2 --> L3 --> L4 --> L5 --> L6 --> L7
 ```
 
 ### K3s Resource Overview
@@ -224,7 +223,7 @@ graph LR
 
 | Component | Image | Port | Purpose | Chart Template |
 |-----------|-------|------|---------|----------------|
-| **Hermes Agent** | `ghcr.io/woowtech/woow-k3s-hermes-agent:0.23.6-woow2…` (Woow build of `nousresearch/hermes-agent:v0.23.6@sha256:0baca…579b`) | 8642 (Gateway), 9119 (Dashboard + /chat TUI) | AI engine, tool execution, Gateway API, Dashboard with xterm.js chat TUI | `templates/hermes-deployment.yaml` |
+| **Hermes Agent** | `ghcr.io/woowtech/woow-k3s-hermes-agent:1.1.2-woow1` (chart 2.3.0 draft, digest pending; Woow build of `nousresearch/hermes-agent:v1.1.2@sha256:9f8dd…a3d312`) | 8642 (Gateway), 9119 (Dashboard + /chat TUI) | AI engine, tool execution, Gateway API, Dashboard with xterm.js chat TUI | `templates/hermes-deployment.yaml` |
 | **Browser Terminal** | `ubuntu:24.04` + ttyd 1.7.7 | 7681 | Browser-based TUI — kubectl exec into hermes-agent shell | `templates/terminal.yaml` |
 | **PostgreSQL** | `postgres:15` | 5432 | Data persistence (conversations, memory, settings) | `templates/postgresql-deployment.yaml` |
 | **Redis** | `redis:7-alpine` | 6379 | Cache, session state | `templates/redis-deployment.yaml` |

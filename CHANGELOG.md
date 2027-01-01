@@ -28,8 +28,9 @@ All notable changes to the WoowTech Hermes Agent deployment package.
   `plugins/lock.json`. Do not release this chart before the digest is pinned.
 - Data: the first 1.x start migrates `config.yaml` (56 to 61) and `state.db` (34 to 35). Rolling an
   instance back to 2.2.4 needs a copy of `/opt/data` taken before the upgrade. The PaaS backup/restore
-  reader (`paas-portability` `hermes.py`) already rejects 0.23.6 data and also rejects 1.1.2 data; it is
-  not changed here (owner approval needed).
+  reader (`paas-portability` `hermes.py`) already rejects 0.23.6 data and also rejects 1.1.2 data. The
+  owner approved changing it on 2027-01-02 (locally and in a sandbox first, not merged); that work is
+  separate and not part of this chart.
 
 ## [2.2.4] - 2026-12-29 — Woow-built runtime image
 
