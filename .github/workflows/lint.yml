@@ -285,7 +285,9 @@ jobs:
       - name: Shell scripts parse
         run: |
           shopt -s nullglob
-          for f in scripts/*.sh; do bash -n "$f"; done
+          for f in scripts/*.sh files/first-start/0*; do bash -n "$f"; done
+          # The default-plugin hold is the same file in the Podman image and the HA add-on.
+          (cd files/first-start && sha256sum -c PROVENANCE.sha256)
 
       - name: Runtime and optional-plugin release contracts
         run: |

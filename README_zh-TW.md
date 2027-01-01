@@ -482,6 +482,25 @@ Chart 2.3.0 把執行映像換成 Hermes 1.1.2，並保留會員現在用的舊�
 `state.db`；升級既有實例前請先備份 `/opt/data`。詳見 [CHANGELOG](CHANGELOG.md)
 2.3.0；映像 digest 還沒填。
 
+**1.x 預設外掛（第一階段）。** 上游 1.x 會在每個 home 自動安裝並啟用預設外掛
+`google`、`qqbot`、`weixin`。第一階段不自動安裝（`hermes.defaultPluginsHold`，
+預設開）：`files/first-start/004-woow-hold-defaults`（和 Podman 映像、Home
+Assistant add-on 是同一份檔案）在上游 stage2 之前從 `/etc/cont-init.d` 執行，
+把這三個名字記進每個 home 的 `_default_plugins_installed`。全新、擁有者是 root
+的卷，會先由 `003-woow-data-owner` 把 `/opt/data` 交給 hermes 帳號（stage2
+稍後本來也會這樣做）。
+- 已經在用該功能的 home（設了 Gemini 供應商、QQ 或微信帳號）不動，上游照樣
+  安裝，會員不會失去功能。
+- Agent Connect、`hermes-mobile-app-connector`（0.23.6 起就是預設）和會員自己
+  裝的外掛不受影響；延遲安裝維持開啟。要用這三個之一，執行
+  `hermes plugins install <名稱>`。
+- 已經裝上的不會自動停用；`hermes plugins disable <名稱>` 可以關掉，不刪資料。
+- 已知缺口：pod 執行中新建的 profile（`hermes profile create`、Dashboard）
+  仍會由上游建完後的步驟裝上。
+- `--set hermes.defaultPluginsHold.enabled=false` 可關閉（不掛載、不設環境變數）；
+  和 `hermes.firstStartDefaults` 互不相干。詳見
+  [預設外掛指南](docs/migration/2027-01-02-hermes-1.1.2-default-plugins.md)（英文）。
+
 ### Hermes 0.23.6 升級與選用插件
 
 Chart 2.2.4 以 digest 固定 Woow 自建映像：以公開 upstream

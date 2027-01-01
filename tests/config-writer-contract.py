@@ -23,7 +23,9 @@ Checked on the default render and every committed instance file:
   * chart 2.3.0 (Hermes 1.x): a mounted ConfigMap script may write config.yaml only when it
     is mounted into the agent's /etc/cont-init.d/ and nowhere else. s6 runs cont-init.d
     after stage2 and before it starts the gateway and the Dashboard: the fix the HA
-    add-on used for F6. The first-start defaults hook (files/first-start/) is one.
+    add-on used for F6. The first-start defaults hook (files/first-start/) is one; the
+    default-plugin hold (003-woow-data-owner, 004-woow-hold-defaults) is another, and must
+    sort before upstream stage2 (01-hermes-setup) so it writes before stage2's installer runs.
 """
 from __future__ import annotations
 
@@ -182,6 +184,63 @@ class ConfigWriterContract(unittest.TestCase):
     def test_first_start_defaults_can_be_turned_off(self):
         docs = render(ROOT / "values.yaml", "--set", "instance=fresh", "--set", "hermes.firstStartDefaults.enabled=false")
         self.assertFalse([doc for doc in docs if doc["kind"] == "ConfigMap" and "-first-start-" in doc["metadata"]["name"]])
+
+    def hold(self, docs: list[dict]) -> tuple[str, dict]:
+        names = [doc["metadata"]["name"] for doc in docs if doc["kind"] == "ConfigMap"
+                 and doc["metadata"]["name"].startswith("fresh-hold-defaults-")]
+        self.assertEqual(len(names), 1, "the hold-defaults ConfigMap is rendered by default")
+        deployment = next(doc for doc in docs if doc["kind"] == "Deployment" and doc["metadata"]["name"] == "fresh")
+        return names[0], deployment["spec"]["template"]["spec"]["containers"][0]
+
+    def test_default_plugin_hold_runs_from_cont_init_only_before_stage2(self):
+        # Owner decision 2027-01-02 (phase 1): google, qqbot and weixin are not installed automatically.
+        docs = render(ROOT / "values.yaml", "--set", "instance=fresh")
+        name, container = self.hold(docs)
+        keys = cont_init_only_keys(docs)
+        for key in ("003-woow-data-owner", "004-woow-hold-defaults"):
+            self.assertIn((name, key), keys)
+        # s6 runs /etc/cont-init.d in byte order: both must sort before upstream stage2.
+        hooks = sorted([m["mountPath"].rsplit("/", 1)[1] for m in container["volumeMounts"]
+                        if m["mountPath"].startswith(CONT_INIT)] + ["01-hermes-setup"])
+        self.assertEqual(hooks[:3], ["003-woow-data-owner", "004-woow-hold-defaults", "01-hermes-setup"])
+        env = {e["name"]: e.get("value") for e in container["env"]}
+        self.assertEqual(env.get("WOOW_HOLD_DEFAULT_PLUGINS"), "google qqbot weixin")
+        self.assertNotIn("HERMES_DISABLE_LAZY_INSTALLS", env, "lazy installs must stay on (left-core migration)")
+        configmap = next(doc for doc in docs if doc["kind"] == "ConfigMap" and doc["metadata"]["name"] == name)
+        for key in ("003-woow-data-owner", "004-woow-hold-defaults"):
+            self.assertEqual(configmap["data"][key], (ROOT / "files/first-start" / key).read_text())
+
+    def test_default_plugin_hold_is_independent_of_first_start_defaults(self):
+        docs = render(ROOT / "values.yaml", "--set", "instance=fresh", "--set", "hermes.firstStartDefaults.enabled=false")
+        self.hold(docs)
+        docs = render(ROOT / "values.yaml", "--set", "instance=fresh", "--set", "hermes.defaultPluginsHold.enabled=false")
+        self.assertFalse([doc for doc in docs if doc["kind"] == "ConfigMap" and "-hold-defaults-" in doc["metadata"]["name"]])
+        deployment = next(doc for doc in docs if doc["kind"] == "Deployment" and doc["metadata"]["name"] == "fresh")
+        container = deployment["spec"]["template"]["spec"]["containers"][0]
+        self.assertFalse([m for m in container["volumeMounts"] if m["name"] == "hermes-hold-defaults"])
+        self.assertNotIn("WOOW_HOLD_DEFAULT_PLUGINS", {e["name"] for e in container["env"]})
+        self.assertTrue([m for m in container["volumeMounts"] if m["name"] == "hermes-first-start"])
+
+    def test_committed_instances_get_the_default_plugin_hold(self):
+        for path in sorted((ROOT / "deploy/woow-k3s").glob("*.yaml")):
+            with self.subTest(instance=path.name):
+                docs = render(path)
+                name = next(doc["metadata"]["name"] for doc in docs if doc["kind"] == "ConfigMap"
+                            and "-hold-defaults-" in doc["metadata"]["name"])
+                self.assertIn((name, "004-woow-hold-defaults"), cont_init_only_keys(docs))
+
+    def test_default_plugin_hold_rejects_bad_names(self):
+        for value in ("hermes.defaultPluginsHold.plugins={Bad Name}", "hermes.defaultPluginsHold.plugins=null"):
+            with self.subTest(value=value), self.assertRaises(subprocess.CalledProcessError):
+                render(ROOT / "values.yaml", "--set", "instance=fresh", "--set", value)
+
+    def test_guard_detects_the_hold_script_mounted_elsewhere(self):
+        docs = render(ROOT / "values.yaml", "--set", "instance=fresh")
+        _, container = self.hold(docs)
+        container["volumeMounts"].append({"name": "hermes-hold-defaults", "mountPath": "/opt/woow/004-woow-hold-defaults",
+                                          "subPath": "004-woow-hold-defaults", "readOnly": True})
+        with self.assertRaises(AssertionError):
+            self.check("values.yaml", docs)
 
     def test_guard_detects_a_mounted_toolsets_override(self):
         docs = render(ROOT / "deploy/woow-k3s/hermes-hermes.yaml")

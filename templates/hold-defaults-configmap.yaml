@@ -1,0 +1,20 @@
+{{- $h := .Values.hermes -}}
+{{- if $h.defaultPluginsHold.enabled }}
+{{- /* Chart 2.3.0 (Hermes 1.x), phase 1: the default catalog plugins new in 1.x are not installed
+      automatically. Both scripts run from /etc/cont-init.d before upstream stage2 (01-hermes-setup).
+      004-woow-hold-defaults is byte-identical to the Podman image's and the HA add-on's copy. */}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "hermes.holdDefaultsName" . }}
+  namespace: {{ include "hermes.ns" . }}
+  labels:
+    app: {{ include "hermes.instance" . }}
+    app.kubernetes.io/component: hold-default-plugins
+immutable: true
+data:
+  003-woow-data-owner: |
+{{ .Files.Get "files/first-start/003-woow-data-owner" | indent 4 }}
+  004-woow-hold-defaults: |
+{{ .Files.Get "files/first-start/004-woow-hold-defaults" | indent 4 }}
+{{- end }}

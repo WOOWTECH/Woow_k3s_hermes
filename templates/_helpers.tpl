@@ -43,6 +43,28 @@ instance in namespace "hermes" is literally "hermes").
 {{- printf "%s-first-start-%s" (include "hermes.instance" .) (sha256sum (printf "%s\n%s" (.Files.Get "files/first-start/06-woow-1x-defaults") (include "hermes.firstStartDefaults" .)) | trunc 12) -}}
 {{- end -}}
 
+{{/* Space-separated names for WOOW_HOLD_DEFAULT_PLUGINS (files/first-start/004-woow-hold-defaults). */}}
+{{- define "hermes.defaultPluginsHold" -}}
+{{- $p := .Values.hermes.defaultPluginsHold.plugins -}}
+{{- if not (kindIs "slice" $p) -}}
+{{- fail "hermes.defaultPluginsHold.plugins must be a list of plugin names" -}}
+{{- end -}}
+{{- if not $p -}}
+{{- fail "hermes.defaultPluginsHold.plugins is empty: set hermes.defaultPluginsHold.enabled=false instead" -}}
+{{- end -}}
+{{- range $p -}}
+{{- if not (regexMatch "^[a-z0-9][a-z0-9._-]*$" (toString .)) -}}
+{{- fail (printf "hermes.defaultPluginsHold.plugins: %q is not a plugin name" (toString .)) -}}
+{{- end -}}
+{{- end -}}
+{{- join " " $p -}}
+{{- end -}}
+
+{{/* Content-addressed like first-start: a changed script rolls the pod. */}}
+{{- define "hermes.holdDefaultsName" -}}
+{{- printf "%s-hold-defaults-%s" (include "hermes.instance" .) (sha256sum (printf "%s\n%s" (.Files.Get "files/first-start/003-woow-data-owner") (.Files.Get "files/first-start/004-woow-hold-defaults")) | trunc 12) -}}
+{{- end -}}
+
 {{- define "hermes.assertPaseoHostAdapter" -}}
 {{- $adapter := .Values.hermes.paseoHostAdapter | default dict -}}
 {{- if and (hasKey $adapter "enabled") (not (kindIs "bool" $adapter.enabled)) -}}

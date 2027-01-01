@@ -17,6 +17,28 @@ All notable changes to the WoowTech Hermes Agent deployment package.
   stage2 and before the gateway and dashboard start (stamp `/opt/data/.woow-k3s-defaults-1x-v1`).
   Existing instances get the values on their first 1.x start; a member's later change is kept.
   `tests/config-writer-contract.py` allows only that mount to write `config.yaml`.
+- New `hermes.defaultPluginsHold` (on by default; owner decision 2027-01-02, phase 1): the default
+  catalog plugins new in 1.x, `google`, `qqbot` and `weixin`, are not installed automatically.
+  `files/first-start/004-woow-hold-defaults` (byte-identical to the Podman image's and the HA add-on's
+  copy; sha256 in `files/first-start/PROVENANCE.sha256`, checked by lint.yml) runs from
+  `/etc/cont-init.d` before upstream stage2 (`01-hermes-setup`) and records the names in each home's
+  `_default_plugins_installed`, the ledger upstream's default-plugin installer reads, through
+  upstream's own `write_config_key`, as the owner of `/opt/data`. Names come from
+  `WOOW_HOLD_DEFAULT_PLUGINS` (set from `hermes.defaultPluginsHold.plugins`). A home that uses the
+  feature (upstream `feature_in_use`: Gemini provider, QQ or WeChat credentials), or already has the
+  plugin, is left alone, so upstream installs it as before. Agent Connect,
+  `hermes-mobile-app-connector` (a default since 0.23.6), member installs
+  (`hermes plugins install <name>`) and lazy installs are not affected. Plugins already installed are
+  not disabled (`hermes plugins disable <name>` keeps their data). Known gap: a profile created while
+  the pod runs still gets them from upstream's post-create step.
+  k3s only: `003-woow-data-owner` runs first and, on a new volume whose `/opt/data` is owned by root
+  (a fresh PVC), chowns that directory itself to hermes, as stage2 does a moment later; otherwise the
+  shared hook would run as root and leave `config.yaml.lock` and `backups/` owned by root.
+  Both scripts come from one immutable content-named ConfigMap (`<instance>-hold-defaults-<hash>`);
+  `--set hermes.defaultPluginsHold.enabled=false` removes the mounts and the env entry. It is
+  independent of `hermes.firstStartDefaults`. `tests/config-writer-contract.py` checks the mounts are
+  cont-init only and sort before `01-hermes-setup`. Guide:
+  `docs/migration/2027-01-02-hermes-1.1.2-default-plugins.md`.
 - `HERMES_DASHBOARD_INSECURE` is dropped from the default env (no effect on 1.x). The two
   instance files under `deploy/woow-k3s/` still set it; drop it there when those instances move.
 - Agent Connect: `plugins/lock.json` hermes-paseo moves to `v0.1.5-rc.7` (pending tag: the reviewed

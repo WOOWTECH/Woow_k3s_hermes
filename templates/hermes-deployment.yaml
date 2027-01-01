@@ -57,6 +57,10 @@ spec:
         - name: HERMES_DASHBOARD_BASIC_AUTH_PASSWORD
           value: {{ include "hermes.subst" (list $ $h.dashboardAuth.password) | quote }}
         {{- end }}
+        {{- if $h.defaultPluginsHold.enabled }}
+        - name: WOOW_HOLD_DEFAULT_PLUGINS
+          value: {{ include "hermes.defaultPluginsHold" . | quote }}
+        {{- end }}
         {{- with $h.extraEnvTail }}
         {{- include "hermes.substYaml" (list $ .) | nindent 8 }}
         {{- end }}
@@ -95,6 +99,16 @@ spec:
           subPath: hermes
           readOnly: true
         {{- end }}
+        {{- if $h.defaultPluginsHold.enabled }}
+        - name: hermes-hold-defaults
+          mountPath: /etc/cont-init.d/003-woow-data-owner
+          subPath: 003-woow-data-owner
+          readOnly: true
+        - name: hermes-hold-defaults
+          mountPath: /etc/cont-init.d/004-woow-hold-defaults
+          subPath: 004-woow-hold-defaults
+          readOnly: true
+        {{- end }}
         {{- if $h.firstStartDefaults.enabled }}
         - name: hermes-first-start
           mountPath: /etc/cont-init.d/06-woow-1x-defaults
@@ -126,6 +140,15 @@ spec:
           - {key: dashboard_control.py, path: dashboard_control.py}
           - {key: profile_lifecycle.py, path: profile_lifecycle.py}
           - {key: resource_limits.py, path: resource_limits.py}
+      {{- end }}
+      {{- if $h.defaultPluginsHold.enabled }}
+      - name: hermes-hold-defaults
+        configMap:
+          name: {{ include "hermes.holdDefaultsName" . }}
+          defaultMode: 0555
+          items:
+          - {key: 003-woow-data-owner, path: 003-woow-data-owner}
+          - {key: 004-woow-hold-defaults, path: 004-woow-hold-defaults}
       {{- end }}
       {{- if $h.firstStartDefaults.enabled }}
       - name: hermes-first-start

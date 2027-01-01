@@ -1,0 +1,27 @@
+#!/command/with-contenv bash
+# shellcheck shell=bash
+# Woow k3s chart 2.3.0: hand a brand-new, root-owned /opt/data to the image's hermes account before
+# 004-woow-hold-defaults runs. Mounted from the <instance>-hold-defaults ConfigMap into /etc/cont-init.d/
+# only while hermes.defaultPluginsHold is on. k3s only: a Podman named volume and the HA add-on's /data
+# already start owned by hermes.
+#
+# A new PersistentVolumeClaim (Longhorn ext4, local-path) starts as a root-owned directory. The shared
+# 004 hook runs as the owner of the data directory, so on such a volume it would run as root and leave
+# config.yaml.lock (0600) and backups/config/ owned by root: upstream stage2 re-owns only config.yaml and
+# its own subdirectories, and hermes could not save config.yaml afterwards.
+#
+# This does exactly what upstream stage2 (01-hermes-setup, "Fixing ownership of $HERMES_HOME (targeted)")
+# does moments later anyway: chown the top-level directory itself, never its contents, to hermes. Stage2
+# then remaps hermes to HERMES_UID/HERMES_GID and re-owns the build UID's files as on any new volume.
+# Nothing happens when /opt/data is already owned by anyone other than root (every volume that has
+# booted once), when it is a symlink, or when the container does not run as root. Never fails the boot.
+data=/opt/data
+me=woow-k3s-data-owner
+[[ $(id -u) == 0 && -d $data && ! -L $data ]] || exit 0
+[[ $(stat -c %u "$data" 2>/dev/null) == 0 ]] || exit 0
+if chown hermes:hermes "$data" 2>/dev/null; then
+    echo "$me: $data was owned by root (new volume); handed to hermes ($(id -u hermes):$(id -g hermes))"
+else
+    echo "$me: could not chown $data to hermes; 004-woow-hold-defaults runs as root" >&2
+fi
+exit 0

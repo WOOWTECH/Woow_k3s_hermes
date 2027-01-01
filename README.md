@@ -521,6 +521,28 @@ otherwise cost model requests or update plugins on their own
 before upgrading an instance. See [CHANGELOG](CHANGELOG.md) 2.3.0; the image
 digest is still pending.
 
+**1.x default plugins (phase 1).** Upstream 1.x installs and enables the
+default catalog plugins `google`, `qqbot` and `weixin` on every home. In phase 1
+they are not installed automatically (`hermes.defaultPluginsHold`, on by
+default): `files/first-start/004-woow-hold-defaults`, the same file as the
+Podman image and the Home Assistant add-on, runs from `/etc/cont-init.d` before
+upstream stage2 and records them in each home's `_default_plugins_installed`.
+On a new, root-owned volume `003-woow-data-owner` first hands `/opt/data` to
+the hermes account, as stage2 itself does a moment later.
+- A home that already uses the feature (a Gemini provider, QQ or WeChat
+  credentials) is left alone, so upstream still installs the plugin and the
+  member keeps it.
+- Agent Connect, `hermes-mobile-app-connector` (a default since 0.23.6) and
+  plugins a member installs are not affected; lazy installs stay on. To use
+  one of the three, run `hermes plugins install <name>`.
+- Plugins already installed are not disabled; `hermes plugins disable <name>`
+  turns one off without deleting its data.
+- Known gap: a profile created while the pod runs (`hermes profile create`,
+  the dashboard) still gets them from upstream's post-create step.
+- `--set hermes.defaultPluginsHold.enabled=false` turns it off (no mount, no
+  env); it is independent of `hermes.firstStartDefaults`. See the
+  [default-plugin guide](docs/migration/2027-01-02-hermes-1.1.2-default-plugins.md).
+
 ### Hermes 0.23.6 upgrade and optional plugins
 
 Chart 2.2.4 selects the Woow build of the public upstream runtime

@@ -127,6 +127,18 @@ hermes:
       plugins.auto_apply: "false"
       # 1.x reads unset as "gateway"; keep the 0.23.6 legacy dashboard sessions
       dashboard.sessions: legacy
+  # Hermes 1.x (chart 2.3.0), phase 1 (owner decision 2027-01-02): the default catalog plugins that
+  # are new in 1.x are not installed automatically. files/first-start/004-woow-hold-defaults (the same
+  # file as the Podman image and the HA add-on) runs from /etc/cont-init.d before upstream stage2 and
+  # records these names in each home's `_default_plugins_installed`, so upstream treats them as given.
+  # A home that already uses the feature (Gemini provider, QQ or WeChat credentials; upstream's own
+  # feature_in_use) is left alone and keeps it. Agent Connect, hermes-mobile-app-connector (a default
+  # since 0.23.6) and plugins a member installs (`hermes plugins install <name>`) are not affected;
+  # lazy installs stay on. Plugins already installed are not disabled (`hermes plugins disable <name>`).
+  # Independent of firstStartDefaults. Known gap: a profile created while the pod runs still gets them.
+  defaultPluginsHold:
+    enabled: true
+    plugins: [google, qqbot, weixin]
   paseoHostAdapter:
     enabled: false
     # Required when enabled. Exact browser-visible Dashboard origin, with no

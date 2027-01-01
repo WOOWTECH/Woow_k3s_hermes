@@ -103,7 +103,16 @@ class PaseoHostAdapterContract(unittest.TestCase):
         ])
         env = {item["name"]: item.get("value") for item in pod["containers"][0]["env"]}
         self.assertEqual(env["HERMES_DASHBOARD_PUBLIC_URL"], "https://example.invalid")
-        rendered = yaml.safe_dump_all(documents)
+        # The chart 2.3.0 default-plugin hold (files/first-start/004-woow-hold-defaults, byte-identical to
+        # the Podman/HA copy) names `hermes plugins install <name>` only in a comment for members; it runs no
+        # plugin command (checked below). Everything else rendered must not install or enable a plugin.
+        hold = [doc for doc in documents if doc["kind"] == "ConfigMap" and "-hold-defaults-" in doc["metadata"]["name"]]
+        self.assertEqual(len(hold), 1)
+        for script in hold[0]["data"].values():
+            for line in script.splitlines():
+                if "plugins install" in line or "plugins enable" in line:
+                    self.assertTrue(line.lstrip().startswith("#"), line)
+        rendered = yaml.safe_dump_all([doc for doc in documents if doc not in hold])
         self.assertNotIn("plugins install", rendered)
         self.assertNotIn("plugins enable", rendered)
 
