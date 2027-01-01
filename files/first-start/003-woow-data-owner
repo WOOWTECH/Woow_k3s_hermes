@@ -2,8 +2,9 @@
 # shellcheck shell=bash
 # Woow k3s chart 2.3.0: hand a brand-new, root-owned /opt/data to the image's hermes account before
 # 004-woow-hold-defaults runs. Mounted from the <instance>-hold-defaults ConfigMap into /etc/cont-init.d/
-# only while hermes.defaultPluginsHold is on. k3s only: a Podman named volume and the HA add-on's /data
-# already start owned by hermes.
+# only while hermes.defaultPluginsHold is on. k3s only: this script is not the shared 004. The Podman
+# package and the HA add-on handle their own volumes (the HA add-on ships its own 003-woow-data-owner,
+# because its /opt/data can start owned by root on a new install or a restore).
 #
 # A new PersistentVolumeClaim (Longhorn ext4, local-path) starts as a root-owned directory. The shared
 # 004 hook runs as the owner of the data directory, so on such a volume it would run as root and leave

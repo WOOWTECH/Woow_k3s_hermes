@@ -2,7 +2,8 @@
 {{- if $h.defaultPluginsHold.enabled }}
 {{- /* Chart 2.3.0 (Hermes 1.x), phase 1: the default catalog plugins new in 1.x are not installed
       automatically. Both scripts run from /etc/cont-init.d before upstream stage2 (01-hermes-setup).
-      004-woow-hold-defaults is byte-identical to the Podman image's and the HA add-on's copy. */}}
+      004-woow-hold-defaults is the canonical file shared by the Podman image, the HA add-on and this
+      chart (sha256 in files/first-start/PROVENANCE.sha256). */}}
 apiVersion: v1
 kind: ConfigMap
 metadata:

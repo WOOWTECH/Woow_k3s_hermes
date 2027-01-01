@@ -484,8 +484,9 @@ Chart 2.3.0 把執行映像換成 Hermes 1.1.2，並保留會員現在用的舊�
 
 **1.x 預設外掛（第一階段）。** 上游 1.x 會在每個 home 自動安裝並啟用預設外掛
 `google`、`qqbot`、`weixin`。第一階段不自動安裝（`hermes.defaultPluginsHold`，
-預設開）：`files/first-start/004-woow-hold-defaults`（和 Podman 映像、Home
-Assistant add-on 是同一份檔案）在上游 stage2 之前從 `/etc/cont-init.d` 執行，
+預設開）：`files/first-start/004-woow-hold-defaults`（三平台同一份正本：Podman
+映像、Home Assistant add-on、這個 chart；sha256
+`2457915961e3cbf3677bc9fbf082a7e8ecdf0dd1f7a463d890415a150a58e039`）在上游 stage2 之前從 `/etc/cont-init.d` 執行，
 把這三個名字記進每個 home 的 `_default_plugins_installed`。全新、擁有者是 root
 的卷，會先由 `003-woow-data-owner` 把 `/opt/data` 交給 hermes 帳號（stage2
 稍後本來也會這樣做）。

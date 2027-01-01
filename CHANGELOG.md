@@ -19,8 +19,10 @@ All notable changes to the WoowTech Hermes Agent deployment package.
   `tests/config-writer-contract.py` allows only that mount to write `config.yaml`.
 - New `hermes.defaultPluginsHold` (on by default; owner decision 2027-01-02, phase 1): the default
   catalog plugins new in 1.x, `google`, `qqbot` and `weixin`, are not installed automatically.
-  `files/first-start/004-woow-hold-defaults` (byte-identical to the Podman image's and the HA add-on's
-  copy; sha256 in `files/first-start/PROVENANCE.sha256`, checked by lint.yml) runs from
+  `files/first-start/004-woow-hold-defaults` (one canonical file shared by the three platforms, Podman
+  image, HA add-on and this chart: sha256 `2457915961e3cbf3677bc9fbf082a7e8ecdf0dd1f7a463d890415a150a58e039`, in
+  `files/first-start/PROVENANCE.sha256`, checked by lint.yml; on an error it logs only the exception
+  type, never a line of `config.yaml`) runs from
   `/etc/cont-init.d` before upstream stage2 (`01-hermes-setup`) and records the names in each home's
   `_default_plugins_installed`, the ledger upstream's default-plugin installer reads, through
   upstream's own `write_config_key`, as the owner of `/opt/data`. Names come from

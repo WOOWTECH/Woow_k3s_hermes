@@ -286,7 +286,8 @@ jobs:
         run: |
           shopt -s nullglob
           for f in scripts/*.sh files/first-start/0*; do bash -n "$f"; done
-          # The default-plugin hold is the same file in the Podman image and the HA add-on.
+          # The default-plugin hold is one canonical file shared by the Podman image, the HA add-on and
+          # this chart; PROVENANCE.sha256 pins its sha256 here (the other two repos are not compared).
           (cd files/first-start && sha256sum -c PROVENANCE.sha256)
 
       - name: Runtime and optional-plugin release contracts

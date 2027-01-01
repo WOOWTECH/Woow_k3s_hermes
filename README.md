@@ -524,8 +524,9 @@ digest is still pending.
 **1.x default plugins (phase 1).** Upstream 1.x installs and enables the
 default catalog plugins `google`, `qqbot` and `weixin` on every home. In phase 1
 they are not installed automatically (`hermes.defaultPluginsHold`, on by
-default): `files/first-start/004-woow-hold-defaults`, the same file as the
-Podman image and the Home Assistant add-on, runs from `/etc/cont-init.d` before
+default): `files/first-start/004-woow-hold-defaults`, one canonical file shared
+by the three platforms (Podman image, Home Assistant add-on, this chart; sha256
+`2457915961e3cbf3677bc9fbf082a7e8ecdf0dd1f7a463d890415a150a58e039`), runs from `/etc/cont-init.d` before
 upstream stage2 and records them in each home's `_default_plugins_installed`.
 On a new, root-owned volume `003-woow-data-owner` first hands `/opt/data` to
 the hermes account, as stage2 itself does a moment later.
