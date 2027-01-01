@@ -72,17 +72,24 @@ jobs:
           provenance: false
           outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
 
-      - name: Patched files in the image match the committed pins
+      # Chart 2.3.0: v1.1.2 ships the hermes-agent 1.0.1 Dashboard fix itself, so the
+      # 0.23.6 backport pins are gone. Instead the built image must be exactly the
+      # upstream release plugins/lock.json pins (stamp, marker, runtime version,
+      # unchanged Dashboard files), and `hermes --version` must name it.
+      - name: Image is exactly the upstream Hermes release pinned in plugins/lock.json
         env:
           DIGEST: ${{ steps.build.outputs.digest }}
         run: |
           ref="$IMAGE@$DIGEST"
           docker pull "$ref"
-          docker run --rm --network none --entrypoint sh "$ref" -c \
-            'cd /opt/hermes && sha256sum --strict -c /etc/woow/hermes-upstream-fixes.sha256'
-          docker run --rm --network none --entrypoint cat "$ref" /etc/woow/hermes-upstream-fixes.sha256 \
-            | diff - docker/patches/upstream-fixes.post.sha256
-          docker run --rm --network none --entrypoint /opt/hermes/.venv/bin/hermes "$ref" --version
+          docker run --rm --network none \
+            -v "$PWD/tests:/t:ro" -v "$PWD/plugins/lock.json:/l/lock.json:ro" \
+            --entrypoint /opt/hermes/.venv/bin/python "$ref" \
+            -I /t/upstream-release-image.py --lock /l/lock.json
+          want=$(python3 -c 'import json; print(json.load(open("plugins/lock.json"))["hermes"]["version"])')
+          got=$(docker run --rm --network none --entrypoint /opt/hermes/.venv/bin/hermes "$ref" --version)
+          echo "$got"
+          grep -qF "$want" <<<"$got"
           docker image rm "$ref"
 
       - name: Export digest

@@ -20,8 +20,10 @@ sys.path.insert(0, "/opt/hermes-paseo-dashboard-control")
 from dashboard_control import Control, make_router
 from profile_lifecycle import prepare_profile_origin
 
-VERSION = "0.23.6"
-COMMIT = "a6d60eda2aa6d0bf59189a79647ca8e35600a141"
+# The upstream release the chart pins (chart 2.3.0: v1.1.2, d8778557).
+LOCK = Path("/chart/plugins/lock.json")
+VERSION = json.loads(LOCK.read_text())["hermes"]["version"]
+COMMIT = json.loads(LOCK.read_text())["hermes"]["commit"]
 
 
 class RuntimeImageContract(unittest.TestCase):
@@ -37,16 +39,13 @@ class RuntimeImageContract(unittest.TestCase):
         self.assertEqual(stamp["commit"], COMMIT)
         self.assertEqual(marker["revision"], COMMIT)
 
-    def test_upstream_fixes_are_in_the_image(self):
-        # The chart's image must carry the patched files byte-for-byte as pinned
-        # in docker/patches/ (the Woow build applies them as its last layer).
-        import hashlib
-        pins = Path("/chart/docker/patches/upstream-fixes.post.sha256").read_text()
-        self.assertEqual(Path("/etc/woow/hermes-upstream-fixes.sha256").read_text(), pins)
-        for line in pins.splitlines():
-            digest, relative = line.split()
-            actual = hashlib.sha256((Path("/opt/hermes") / relative).read_bytes()).hexdigest()
-            self.assertEqual(actual, digest, relative)
+    def test_core_is_exactly_the_pinned_upstream_release(self):
+        # v1.1.2 ships the 1.0.1 Dashboard fix itself; the 0.23.6 backport pins
+        # (docker/patches/ and its in-image pin file) are gone. Same check as image.yml.
+        result = subprocess.run([sys.executable, "-I", "/chart/tests/upstream-release-image.py",
+                                 "--lock", str(LOCK)], capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(COMMIT, result.stdout)
 
     def test_mounted_cli_and_native_module_entrypoint(self):
         command = "/opt/hermes/.venv/bin/hermes"
