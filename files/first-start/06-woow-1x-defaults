@@ -1,0 +1,69 @@
+#!/command/with-contenv bash
+# shellcheck shell=bash
+# Woow k3s chart 2.3.0 (Hermes 1.x): first-start defaults for config.yaml, mounted from the
+# <instance>-first-start ConfigMap into /etc/cont-init.d/. The chart has no provisioning unit (the
+# Podman stack has woow-provision, the HA add-on its cont-init), so without this a PaaS member gets
+# upstream 1.x's defaults: a suggested next message after every reply (one extra model request),
+# proactive cron jobs, goals up to 250 turns, unattended plugin updates that replace our pinned
+# plugins, and dashboard.sessions read as "gateway".
+#
+# s6 runs cont-init.d after stage2 (01-hermes-setup, 02-reconcile-profiles) and before it starts the
+# gateway and the dashboard, so the services read the values on their first start. Each key is
+# written only while config.yaml has no value for it, and only until the stamp exists, so a value a
+# member changes later in the dashboard is kept. It never fails the boot: on any problem the stamp
+# stays absent and the next start tries again.
+DATA=/opt/data
+CFG=$DATA/config.yaml
+STAMP=$DATA/.woow-k3s-defaults-1x-v1
+me=woow-k3s-1x-defaults
+[[ -f $STAMP ]] && exit 0
+# cont-init runs as root; write as the hermes user so config.yaml keeps its owner.
+if [[ $(id -u) -eq 0 ]]; then exec /command/s6-setuidgid hermes "$0" "$@"; fi
+[[ -f $CFG ]] || { echo "$me: $CFG missing; skipped (next start retries)" >&2; exit 0; }
+# `hermes config set` rewrites the whole file. Wait until stage2's default-plugin pass is gone (no
+# installer child, then its lock), as the Podman woow-provision --pre-start does (r19 F6).
+# shellcheck disable=SC2016
+/opt/hermes/.venv/bin/python3 -I -c 'import os, re, sys, time
+deadline = time.monotonic() + 180
+child = re.compile(r"hermes_cli\.default_plugins(?![\w.])")
+def alive():
+    for pid in filter(str.isdigit, os.listdir("/proc")):
+        try:
+            argv = open(f"/proc/{pid}/cmdline", "rb").read().decode(errors="replace").split("\0")
+        except OSError:
+            continue
+        if int(pid) != os.getpid() and "ensure" not in argv and any(child.search(a) for a in argv):
+            return True
+    return False
+while alive():
+    if time.monotonic() >= deadline:
+        sys.exit(1)
+    time.sleep(1)
+sys.path[:0] = ["/opt/hermes"]
+from hermes_cli.default_plugins import installer_lock
+with installer_lock(max(1.0, deadline - time.monotonic())):
+    pass' || { echo "$me: a default plugin install is still running; skipped (next start retries)" >&2; exit 0; }
+absent() { # absent <dotted.key>: config.yaml has no value (missing or null) for it
+  /opt/hermes/.venv/bin/python3 -I - "$CFG" "$1" <<'PY'
+import sys, yaml
+doc = yaml.safe_load(open(sys.argv[1])) or {}
+for part in sys.argv[2].split("."):
+    if not isinstance(doc, dict) or doc.get(part) is None:
+        sys.exit(0)
+    doc = doc[part]
+sys.exit(1)
+PY
+}
+ok=1
+while IFS='=' read -r key value; do
+  [[ -n $key ]] || continue
+  if absent "$key"; then
+    if /opt/hermes/.venv/bin/hermes config set "$key" "$value" >/dev/null 2>&1; then
+      echo "$me: set $key = $value"
+    else
+      echo "$me: could not set $key" >&2; ok=0
+    fi
+  fi
+done < "${WOOW_K3S_DEFAULTS_FILE:-/etc/woow-k3s/first-start-defaults}"
+((ok)) && touch "$STAMP"
+exit 0

@@ -181,7 +181,7 @@ sequenceDiagram
 
 ```mermaid
 graph BT
-    BASE["nousresearch/hermes-agent:v0.23.6@sha256<br/>（s6-overlay，固定公開 runtime）"]
+    BASE["nousresearch/hermes-agent:v1.1.2@sha256<br/>（s6-overlay，固定公開 runtime，commit d8778557）"]
     L1["第 1 層：apt 套件<br/>jq, fd, rsync, mosh, git-lfs, nmap, imagemagick"]
     L2["第 2 層：二進位下載<br/>yq v4.44.6, cloudflared, gh CLI v2.73"]
     L3["第 3 層：Google Cloud SDK<br/>gcloud, gsutil, bq"]
@@ -189,9 +189,8 @@ graph BT
     L5["第 5 層：Playwright + Chromium 148<br/>httpie, yt-dlp"]
     L6["第 6 層：權限修復 + TUI 修復<br/>Dashboard TUI 檔案擁有權"]
     L7["第 7 層：Git 設定<br/>Hermes Bot 身份"]
-    L8["第 8 層：上游 hermes-agent 1.0.1 安全修正（Dashboard）<br/>SHA-256 釘值，不符就建置失敗"]
 
-    BASE --> L1 --> L2 --> L3 --> L4 --> L5 --> L6 --> L7 --> L8
+    BASE --> L1 --> L2 --> L3 --> L4 --> L5 --> L6 --> L7
 ```
 
 ### K3s 資源總覽
@@ -221,7 +220,7 @@ graph LR
 
 | 元件 | 映像 | 端口 | 用途 | Chart 模板 |
 |------|------|------|------|-----------|
-| **Hermes Agent** | `ghcr.io/woowtech/woow-k3s-hermes-agent:0.23.6-woow2…`（以 `nousresearch/hermes-agent:v0.23.6@sha256:0baca…579b` 自建） | 8642（Gateway）, 9119（Dashboard + /chat TUI） | AI 引擎、工具執行、Gateway API、Dashboard + xterm.js 對話 TUI | `templates/hermes-deployment.yaml` |
+| **Hermes Agent** | `ghcr.io/woowtech/woow-k3s-hermes-agent:1.1.2-woow1`（chart 2.3.0 草稿，digest 待補；以 `nousresearch/hermes-agent:v1.1.2@sha256:9f8dd…a3d312` 自建） | 8642（Gateway）, 9119（Dashboard + /chat TUI） | AI 引擎、工具執行、Gateway API、Dashboard + xterm.js 對話 TUI | `templates/hermes-deployment.yaml` |
 | **瀏覽器終端** | `ubuntu:24.04` + ttyd 1.7.7 | 7681 | 瀏覽器 TUI — kubectl exec 進入 hermes-agent shell | `templates/terminal.yaml` |
 | **PostgreSQL** | `postgres:15` | 5432 | 資料持久化（對話、記憶、設定） | `templates/postgresql-deployment.yaml` |
 | **Redis** | `redis:7-alpine` | 6379 | 快取、Session 狀態 | `templates/redis-deployment.yaml` |
@@ -474,6 +473,35 @@ helm template hermes . -n hermes -f my-values.yaml \
 helm diff upgrade hermes . -n hermes -f my-values.yaml   # 如已安裝 helm-diff plugin
 ```
 
+### Hermes 1.1.2（chart 2.3.0，草稿：第一階段）
+
+Chart 2.3.0 把執行映像換成 Hermes 1.1.2，並保留會員現在用的舊版 Dashboard
+（`HERMES_DASHBOARD=1`；不開 1.x Webapp）。第一次啟動時，cont-init 腳本只在
+`config.yaml` 沒有值的地方，寫入會多花模型請求或自己更新插件的 1.x 預設
+（`hermes.firstStartDefaults`）。1.x 第一次啟動會遷移 `config.yaml` 和
+`state.db`；升級既有實例前請先備份 `/opt/data`。詳見 [CHANGELOG](CHANGELOG.md)
+2.3.0；映像 digest 還沒填。
+
+**1.x 預設外掛（第一階段）。** 上游 1.x 會在每個 home 自動安裝並啟用預設外掛
+`google`、`qqbot`、`weixin`。第一階段不自動安裝（`hermes.defaultPluginsHold`，
+預設開）：`files/first-start/004-woow-hold-defaults`（三平台同一份正本：Podman
+映像、Home Assistant add-on、這個 chart；sha256
+`2457915961e3cbf3677bc9fbf082a7e8ecdf0dd1f7a463d890415a150a58e039`）在上游 stage2 之前從 `/etc/cont-init.d` 執行，
+把這三個名字記進每個 home 的 `_default_plugins_installed`。全新、擁有者是 root
+的卷，會先由 `003-woow-data-owner` 把 `/opt/data` 交給 hermes 帳號（stage2
+稍後本來也會這樣做）。
+- 已經在用該功能的 home（設了 Gemini 供應商、QQ 或微信帳號）不動，上游照樣
+  安裝，會員不會失去功能。
+- Agent Connect、`hermes-mobile-app-connector`（0.23.6 起就是預設）和會員自己
+  裝的外掛不受影響；延遲安裝維持開啟。要用這三個之一，執行
+  `hermes plugins install <名稱>`。
+- 已經裝上的不會自動停用；`hermes plugins disable <名稱>` 可以關掉，不刪資料。
+- 已知缺口：pod 執行中新建的 profile（`hermes profile create`、Dashboard）
+  仍會由上游建完後的步驟裝上。
+- `--set hermes.defaultPluginsHold.enabled=false` 可關閉（不掛載、不設環境變數）；
+  和 `hermes.firstStartDefaults` 互不相干。詳見
+  [預設外掛指南](docs/migration/2027-01-02-hermes-1.1.2-default-plugins.md)（英文）。
+
 ### Hermes 0.23.6 升級與選用插件
 
 Chart 2.2.4 以 digest 固定 Woow 自建映像：以公開 upstream
@@ -515,7 +543,7 @@ profile：
 ```bash
 python3 scripts/stage-optional-plugins.py --list
 python3 scripts/stage-optional-plugins.py \
-  --plugin hermes-paseo --output /tmp/hermes-paseo-0.1.5-rc.6
+  --plugin hermes-paseo --output /tmp/hermes-paseo-0.1.5-rc.7
 python3 scripts/stage-optional-plugins.py \
   --plugin hermes-omnigent --output /tmp/hermes-omnigent-0.1.0-rc.21
 ```
@@ -524,9 +552,9 @@ stage 收據會明列 `installed: false`、`enabled: false`、`paired: false`。
 與原始碼，再依插件本身的人工安裝步驟處理。禁止整包覆寫
 `$HERMES_HOME/plugins`；保留 `plugin-data`、既有插件來源、憑證、啟用清單與配對
 狀態。本 chart 不會自動啟用或配對任何插件。Paseo 固定為插件
-`0.1.5-rc.6`、runtime r5（`0.11.2-r5-…`）；完整 commit、封存 SHA-256 與 manifest pair
-只寫在 `plugins/lock.json`，釘的是已發布 pre-release tag `v0.1.5-rc.6` 指向的 commit；
-Chart 2.2.3 已於 2026-12-28 發布（見 [rc.6 釘點指南](docs/migration/2026-12-27-agent-connect-rc6.md)）。Paseo `0.17.4` 不相容，不能
+`0.1.5-rc.7`、runtime r6（`0.11.2-r6-…`，`ws` 8.23.4）；完整 commit、封存 SHA-256 與 manifest pair
+只寫在 `plugins/lock.json`。Chart 2.3.0（草稿）在 `v0.1.5-rc.7` tag 出來前釘的是審過的候選
+（見 [rc.7 釘點指南](docs/migration/2027-01-01-agent-connect-rc7.md)；rc.6 見 [rc.6 釘點指南](docs/migration/2026-12-27-agent-connect-rc6.md)）。Paseo `0.17.4` 不相容，不能
 拿來替換 runtime。詳見 [0.23.6 遷移指南](docs/migration/2026-12-20-hermes-0.23.6.md)。
 
 #### 選用 Agent Connect 主機相容層

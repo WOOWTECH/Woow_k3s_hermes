@@ -95,18 +95,51 @@ hermes:
   podAnnotations: {}
   image:
     repository: ghcr.io/woowtech/woow-k3s-hermes-agent
-    # Woow build of the pinned public v0.23.6 runtime (docker/Dockerfile.hermes-agent,
+    # Woow build of the pinned public v1.1.2 runtime (docker/Dockerfile.hermes-agent,
     # built by .github/workflows/image.yml), independent of the private PaaS
-    # derivative. It carries the upstream hermes-agent 1.0.1 security fix
+    # derivative. v1.1.2 contains the upstream hermes-agent 1.0.1 security fix
     # (Dashboard). Keep tag + digest together: templates concatenate
     # repository:tag, producing a valid OCI reference.
-    tag: "0.23.6-woow2@sha256:874abdd738ee659efc0d11dffe64c574832abcaac04f3eb0b12387e708ef98f1"
+    # PENDING IMAGE DIGEST (chart 2.3.0 draft): append @sha256:<digest> of the
+    # tested image.yml candidate before release (see plugins/lock.json notes).
+    tag: "1.1.2-woow1"
     pullPolicy: IfNotPresent
-  # Optional Agent Connect host adapter for hermes-paseo v0.1.5-rc.6 (pin in
-  # plugins/lock.json; its host/ is byte-identical to rc.5).
+  # Optional Agent Connect host adapter for hermes-paseo v0.1.5-rc.7 (pin in
+  # plugins/lock.json; its host/ is byte-identical to rc.5/rc.6).
   # Disabled by default. When enabled, the chart mounts the four reviewed host
   # files read-only and replaces only the container's Hermes CLI path. It does
   # not install/enable/update the plugin, pair a remote, or write credentials.
+  # Hermes 1.x (chart 2.3.0): config.yaml defaults written on the first start, before the gateway and the
+  # dashboard start (files/first-start/06-woow-1x-defaults, mounted into /etc/cont-init.d from a
+  # ConfigMap; the chart has no provisioning unit). A key is written only while config.yaml has no
+  # value for it, once (stamp /opt/data/.woow-k3s-defaults-1x-v1), so a member's later choice is
+  # kept. The values match the Podman stack's woow-provision and config/golden-config.yaml.
+  firstStartDefaults:
+    enabled: true
+    settings:
+      # 1.x default true: one extra model request per reply
+      display.prompt_suggestions: "false"
+      # 1.x default true: Hermes proposes cron jobs on its own
+      cron.proactive: "false"
+      # 1.x default 250
+      goals.max_turns: "20"
+      # 1.x default true: unattended plugin updates replace the pinned plugins
+      plugins.auto_apply: "false"
+      # 1.x reads unset as "gateway"; keep the 0.23.6 legacy dashboard sessions
+      dashboard.sessions: legacy
+  # Hermes 1.x (chart 2.3.0), phase 1 (owner decision 2027-01-02): the default catalog plugins that
+  # are new in 1.x are not installed automatically. files/first-start/004-woow-hold-defaults (one
+  # canonical file shared by the Podman image, the HA add-on and this chart; sha256 in
+  # files/first-start/PROVENANCE.sha256) runs from /etc/cont-init.d before upstream stage2 and
+  # records these names in each home's `_default_plugins_installed`, so upstream treats them as given.
+  # A home that already uses the feature (Gemini provider, QQ or WeChat credentials; upstream's own
+  # feature_in_use) is left alone and keeps it. Agent Connect, hermes-mobile-app-connector (a default
+  # since 0.23.6) and plugins a member installs (`hermes plugins install <name>`) are not affected;
+  # lazy installs stay on. Plugins already installed are not disabled (`hermes plugins disable <name>`).
+  # Independent of firstStartDefaults. Known gap: a profile created while the pod runs still gets them.
+  defaultPluginsHold:
+    enabled: true
+    plugins: [google, qqbot, weixin]
   paseoHostAdapter:
     enabled: false
     # Required when enabled. Exact browser-visible Dashboard origin, with no
@@ -210,7 +243,6 @@ hermes:
     # operator's stopped intent) always wins on subsequent boots.
     - {name: HERMES_GATEWAY_BOOTSTRAP_STATE, value: "running"}
     - {name: HERMES_DASHBOARD, value: "1"}
-    - {name: HERMES_DASHBOARD_INSECURE, value: "1"}
     - {name: HERMES_UID, value: "1000"}
     - {name: HERMES_GID, value: "1000"}
     - {name: API_SERVER_ENABLED, value: "true"}
@@ -229,6 +261,13 @@ hermes:
     - {name: HERMES_TUI_DIR, value: /opt/data/ui-tui}
   # Shell script run as the container's postStart lifecycle hook. Empty
   # string omits the lifecycle block entirely.
+  # Chart 2.3.0: the ddgs install is pinned (ddgs 9.16.1 by wheel sha256,
+  # --no-deps --require-hashes --no-cache-dir; the same pin as the Podman
+  # image's container/deps/ddgs.txt and the HA add-on). The v1.1.2 base already
+  # ships ddgs 9.16.1 with primp 2.0.2 in the venv, so this is a verified no-op;
+  # before, an unpinned `pip install ddgs` could pull any newer ddgs and
+  # resolve primp/lxml/click at every pod start. tests/poststart-pin-contract.py
+  # fails on any unpinned pip install in the rendered hook.
   lifecyclePostStart: >-
     rm -f /usr/local/bin/argocd /usr/local/bin/helm /usr/bin/docker 2>/dev/null;
     ln -sf /opt/hermes/.venv/bin/hermes /usr/local/bin/hermes 2>/dev/null;
@@ -239,7 +278,9 @@ hermes:
     /opt/hermes/skills/media/youtube-content
     /opt/hermes/skills/smart-home/openhue 2>/dev/null;
     SITE=$(/opt/hermes/.venv/bin/python3 -c "import site;print(site.getsitepackages()[0])" 2>/dev/null)
-    && pip install --break-system-packages -q --target="$SITE" ddgs 2>/dev/null || true;
+    && REQ=$(mktemp) && printf 'ddgs==9.16.1 --hash=sha256:9ac0b3c19d865a9bfbf7bc7cc8090bd43d1e7adfb083a017bbece360a22e21b6\n' >"$REQ"
+    && pip install --break-system-packages -q --no-deps --require-hashes --no-cache-dir --target="$SITE" -r "$REQ" 2>/dev/null;
+    rm -f "$REQ" 2>/dev/null; true;
     curl -sfL -o /opt/data/officecli "https://github.com/iOfficeAI/OfficeCLI/releases/download/v1.0.135/officecli-linux-x64" 2>/dev/null
     && chmod +x /opt/data/officecli && ln -sf /opt/data/officecli /usr/local/bin/officecli 2>/dev/null || true;
     [ -x /opt/data/officecli ] && cp -f /opt/data/officecli /shared-tools/officecli 2>/dev/null

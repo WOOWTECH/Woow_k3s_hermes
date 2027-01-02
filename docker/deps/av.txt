@@ -1,0 +1,11 @@
+# Chart 2.3.0: PyAV 19.1.0 (bundled FFmpeg 9.1) replaces the base's av 18.1.1 (bundled FFmpeg 8.1.3,
+# 15 Critical/High FFmpeg vulnerabilities fixed in 9.1; the HA add-on Store upgrade check flagged them
+# on the same v1.1.2 base, WOOWTECH/Woow_ha_hermes_add_on 6388f41). Installed into the venv by
+# Dockerfile.hermes-agent, hash-checked, without dependency resolution (PyAV has no run-time
+# dependencies); faster-whisper, its only user, needs patches/faster-whisper-av19.py.
+# Wheels from https://pypi.org/pypi/av/19.1.0/json, both architectures image.yml builds (uv takes the
+# one for the build platform): cp312-abi3 manylinux_2_28 x86_64 (the HA add-on's pin) and aarch64.
+# Both bundle FFmpeg 9.1 (pyav-ffmpeg 9.1-2; aarch64 libavcodec 63.24.100 read from the wheel).
+# 19.1.0 (2026-12-12), not 19.2.0: the base's uv policy (pyproject exclude-newer = "3 days") refuses a
+# newer upload. Drop with that patch once the base has av >= 19.1.
+av==19.1.0 --hash=sha256:11b038fd6a842030fb7d2bc9bb43c1fe3fe57009f98fe7c9ac9a5c26e1c4c190 --hash=sha256:b12898d1d6179ebd544e9b10b857396f9656cb654c3c2ae0056772c06c10ddf0

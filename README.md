@@ -184,7 +184,7 @@ sequenceDiagram
 
 ```mermaid
 graph BT
-    BASE["nousresearch/hermes-agent:v0.23.6@sha256<br/>(s6-overlay, pinned public runtime)"]
+    BASE["nousresearch/hermes-agent:v1.1.2@sha256<br/>(s6-overlay, pinned public runtime, commit d8778557)"]
     L1["Layer 1: apt packages<br/>jq, fd, rsync, mosh, git-lfs, nmap, imagemagick"]
     L2["Layer 2: Binary downloads<br/>yq v4.44.6, cloudflared, gh CLI v2.73"]
     L3["Layer 3: Google Cloud SDK<br/>gcloud, gsutil, bq"]
@@ -192,9 +192,8 @@ graph BT
     L5["Layer 5: Playwright + Chromium 148<br/>httpie, yt-dlp"]
     L6["Layer 6: Permissions + TUI fix<br/>Dashboard TUI ownership"]
     L7["Layer 7: Git config<br/>Hermes Bot identity"]
-    L8["Layer 8: upstream hermes-agent 1.0.1 security fix (Dashboard)<br/>SHA-256 pinned, build fails on mismatch"]
 
-    BASE --> L1 --> L2 --> L3 --> L4 --> L5 --> L6 --> L7 --> L8
+    BASE --> L1 --> L2 --> L3 --> L4 --> L5 --> L6 --> L7
 ```
 
 ### K3s Resource Overview
@@ -224,7 +223,7 @@ graph LR
 
 | Component | Image | Port | Purpose | Chart Template |
 |-----------|-------|------|---------|----------------|
-| **Hermes Agent** | `ghcr.io/woowtech/woow-k3s-hermes-agent:0.23.6-woow2…` (Woow build of `nousresearch/hermes-agent:v0.23.6@sha256:0baca…579b`) | 8642 (Gateway), 9119 (Dashboard + /chat TUI) | AI engine, tool execution, Gateway API, Dashboard with xterm.js chat TUI | `templates/hermes-deployment.yaml` |
+| **Hermes Agent** | `ghcr.io/woowtech/woow-k3s-hermes-agent:1.1.2-woow1` (chart 2.3.0 draft, digest pending; Woow build of `nousresearch/hermes-agent:v1.1.2@sha256:9f8dd…a3d312`) | 8642 (Gateway), 9119 (Dashboard + /chat TUI) | AI engine, tool execution, Gateway API, Dashboard with xterm.js chat TUI | `templates/hermes-deployment.yaml` |
 | **Browser Terminal** | `ubuntu:24.04` + ttyd 1.7.7 | 7681 | Browser-based TUI — kubectl exec into hermes-agent shell | `templates/terminal.yaml` |
 | **PostgreSQL** | `postgres:15` | 5432 | Data persistence (conversations, memory, settings) | `templates/postgresql-deployment.yaml` |
 | **Redis** | `redis:7-alpine` | 6379 | Cache, session state | `templates/redis-deployment.yaml` |
@@ -511,6 +510,40 @@ helm template hermes . -n hermes -f my-values.yaml \
 helm diff upgrade hermes . -n hermes -f my-values.yaml   # if helm-diff plugin installed
 ```
 
+### Hermes 1.1.2 (chart 2.3.0, draft: phase 1)
+
+Chart 2.3.0 moves the runtime image to Hermes 1.1.2 and keeps the legacy
+dashboard members use (`HERMES_DASHBOARD=1`; the 1.x Webapp is not switched on).
+On the first start a cont-init script writes the 1.x defaults that would
+otherwise cost model requests or update plugins on their own
+(`hermes.firstStartDefaults`), only where `config.yaml` has no value. The first
+1.x start migrates `config.yaml` and `state.db`; take a copy of `/opt/data`
+before upgrading an instance. See [CHANGELOG](CHANGELOG.md) 2.3.0; the image
+digest is still pending.
+
+**1.x default plugins (phase 1).** Upstream 1.x installs and enables the
+default catalog plugins `google`, `qqbot` and `weixin` on every home. In phase 1
+they are not installed automatically (`hermes.defaultPluginsHold`, on by
+default): `files/first-start/004-woow-hold-defaults`, one canonical file shared
+by the three platforms (Podman image, Home Assistant add-on, this chart; sha256
+`2457915961e3cbf3677bc9fbf082a7e8ecdf0dd1f7a463d890415a150a58e039`), runs from `/etc/cont-init.d` before
+upstream stage2 and records them in each home's `_default_plugins_installed`.
+On a new, root-owned volume `003-woow-data-owner` first hands `/opt/data` to
+the hermes account, as stage2 itself does a moment later.
+- A home that already uses the feature (a Gemini provider, QQ or WeChat
+  credentials) is left alone, so upstream still installs the plugin and the
+  member keeps it.
+- Agent Connect, `hermes-mobile-app-connector` (a default since 0.23.6) and
+  plugins a member installs are not affected; lazy installs stay on. To use
+  one of the three, run `hermes plugins install <name>`.
+- Plugins already installed are not disabled; `hermes plugins disable <name>`
+  turns one off without deleting its data.
+- Known gap: a profile created while the pod runs (`hermes profile create`,
+  the dashboard) still gets them from upstream's post-create step.
+- `--set hermes.defaultPluginsHold.enabled=false` turns it off (no mount, no
+  env); it is independent of `hermes.firstStartDefaults`. See the
+  [default-plugin guide](docs/migration/2027-01-02-hermes-1.1.2-default-plugins.md).
+
 ### Hermes 0.23.6 upgrade and optional plugins
 
 Chart 2.2.4 selects the Woow build of the public upstream runtime
@@ -556,7 +589,7 @@ explicit and does not access a Hermes profile:
 ```bash
 python3 scripts/stage-optional-plugins.py --list
 python3 scripts/stage-optional-plugins.py \
-  --plugin hermes-paseo --output /tmp/hermes-paseo-0.1.5-rc.6
+  --plugin hermes-paseo --output /tmp/hermes-paseo-0.1.5-rc.7
 python3 scripts/stage-optional-plugins.py \
   --plugin hermes-omnigent --output /tmp/hermes-omnigent-0.1.0-rc.21
 ```
@@ -566,10 +599,11 @@ The staged receipt says `installed: false`, `enabled: false`, and
 install instructions. Never replace `$HERMES_HOME/plugins` wholesale; preserve
 `plugin-data`, existing source folders, credentials, enabled-plugin settings,
 and pairing state. Neither plugin is auto-enabled or paired by this chart.
-Paseo is locked to plugin `0.1.5-rc.6` with runtime r5 (`0.11.2-r5-…`); the
-exact commit, archive SHA-256 and manifest pair are written only in
-`plugins/lock.json`, and the pin is the commit of the published
-`v0.1.5-rc.6` pre-release tag (Chart 2.2.3, released 2026-12-28; see the
+Paseo is locked to plugin `0.1.5-rc.7` with runtime r6 (`0.11.2-r6-…`, `ws`
+8.23.4); the exact commit, archive SHA-256 and manifest pair are written only in
+`plugins/lock.json`. Chart 2.3.0 (draft) pins the reviewed rc.7 candidate until
+the `v0.1.5-rc.7` tag exists (see the
+[rc.7 pin guide](docs/migration/2027-01-01-agent-connect-rc7.md); rc.6:
 [rc.6 pin guide](docs/migration/2026-12-27-agent-connect-rc6.md)). Paseo `0.17.4`
 is not a compatible runtime substitute.
 See the [0.23.6 migration guide](docs/migration/2026-12-20-hermes-0.23.6.md).
