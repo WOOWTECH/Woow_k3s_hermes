@@ -261,6 +261,13 @@ hermes:
     - {name: HERMES_TUI_DIR, value: /opt/data/ui-tui}
   # Shell script run as the container's postStart lifecycle hook. Empty
   # string omits the lifecycle block entirely.
+  # Chart 2.3.0: the ddgs install is pinned (ddgs 9.16.1 by wheel sha256,
+  # --no-deps --require-hashes --no-cache-dir; the same pin as the Podman
+  # image's container/deps/ddgs.txt and the HA add-on). The v1.1.2 base already
+  # ships ddgs 9.16.1 with primp 2.0.2 in the venv, so this is a verified no-op;
+  # before, an unpinned `pip install ddgs` could pull any newer ddgs and
+  # resolve primp/lxml/click at every pod start. tests/poststart-pin-contract.py
+  # fails on any unpinned pip install in the rendered hook.
   lifecyclePostStart: >-
     rm -f /usr/local/bin/argocd /usr/local/bin/helm /usr/bin/docker 2>/dev/null;
     ln -sf /opt/hermes/.venv/bin/hermes /usr/local/bin/hermes 2>/dev/null;
@@ -271,7 +278,9 @@ hermes:
     /opt/hermes/skills/media/youtube-content
     /opt/hermes/skills/smart-home/openhue 2>/dev/null;
     SITE=$(/opt/hermes/.venv/bin/python3 -c "import site;print(site.getsitepackages()[0])" 2>/dev/null)
-    && pip install --break-system-packages -q --target="$SITE" ddgs 2>/dev/null || true;
+    && REQ=$(mktemp) && printf 'ddgs==9.16.1 --hash=sha256:9ac0b3c19d865a9bfbf7bc7cc8090bd43d1e7adfb083a017bbece360a22e21b6\n' >"$REQ"
+    && pip install --break-system-packages -q --no-deps --require-hashes --no-cache-dir --target="$SITE" -r "$REQ" 2>/dev/null;
+    rm -f "$REQ" 2>/dev/null; true;
     curl -sfL -o /opt/data/officecli "https://github.com/iOfficeAI/OfficeCLI/releases/download/v1.0.135/officecli-linux-x64" 2>/dev/null
     && chmod +x /opt/data/officecli && ln -sf /opt/data/officecli /usr/local/bin/officecli 2>/dev/null || true;
     [ -x /opt/data/officecli ] && cp -f /opt/data/officecli /shared-tools/officecli 2>/dev/null

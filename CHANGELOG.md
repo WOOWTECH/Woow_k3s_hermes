@@ -25,6 +25,15 @@ All notable changes to the WoowTech Hermes Agent deployment package.
   pinned image; `tests/runtime-release-contract.sh` checks the pins, the patch hash and the build steps
   without an image. The `ffmpeg`/`ffprobe` commands (upstream's static 9.0.1) are not changed. Drop both
   files once the base ships PyAV >= 19.1 with a fixed faster-whisper.
+- The agent postStart hook's ddgs install is pinned: `ddgs==9.16.1` by wheel sha256 with `--no-deps
+  --require-hashes --no-cache-dir` from a temporary requirements file (the Podman image's pin). Before,
+  it ran `pip install ddgs` unpinned with dependency resolution at every pod start. The v1.1.2 base
+  already ships ddgs 9.16.1 and primp 2.0.2, so the step is a verified no-op. New
+  `tests/poststart-pin-contract.py` (chart CI) fails on any unpinned `pip install` in a rendered
+  postStart hook and runs the step against a stub pip. `deploy/woow-k3s/eugenechen-hermes-hermes.yaml`
+  (a disabled, field-for-field live replay) keeps its old line; the test lists it as the one exception.
+  The change alters the default pod template, so instances on the chart default roll once on upgrade
+  (they do anyway for the 2.3.0 image).
 - New `hermes.firstStartDefaults` (on by default): a cont-init script
   (`files/first-start/06-woow-1x-defaults`, from an immutable content-named ConfigMap) writes, once and
   only where `config.yaml` has no value, `display.prompt_suggestions: false`, `cron.proactive: false`,
