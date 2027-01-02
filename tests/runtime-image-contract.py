@@ -86,6 +86,29 @@ class RuntimeImageContract(unittest.TestCase):
                                          json={"confirm": True}).status_code, 202)
         self.assertEqual(len(signals), 1)
 
+    def test_pyav_bundles_ffmpeg_9_1_and_local_stt_decodes(self):
+        # Chart 2.3.0: docker/deps/av.txt replaces the base's PyAV 18.1.1 (FFmpeg 8.1.3, 15
+        # Critical/High CVEs) with 19.1.0 (FFmpeg 9.1); docker/patches/faster-whisper-av19.py keeps
+        # local speech-to-text working. The build proves the same; this re-checks the pinned image
+        # as the runtime user: one PyAV, FFmpeg 9.1, and an Opus sample decodes through faster_whisper.
+        import importlib.metadata
+        import tempfile
+        import av
+        from faster_whisper.audio import decode_audio
+
+        versions = [d.version for d in importlib.metadata.distributions()
+                    if (d.metadata["Name"] or "").lower() == "av"]
+        self.assertEqual(versions, ["19.1.0"])
+        self.assertEqual(av.ffmpeg_version_info, "9.1")
+        with tempfile.TemporaryDirectory(dir="/tmp") as tmp:
+            sample = Path(tmp) / "stt.ogg"
+            made = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "lavfi",
+                                   "-i", "sine=frequency=440:duration=2", "-c:a", "libopus", str(sample)],
+                                  capture_output=True, text=True, timeout=60)
+            self.assertEqual(made.returncode, 0, made.stderr)
+            samples = len(decode_audio(str(sample)))
+        self.assertTrue(31000 < samples < 33000, samples)
+
     def test_profile_origin_setup_preserves_existing_identity(self):
         home = Path(os.environ["HERMES_HOME"])
         expected = {}

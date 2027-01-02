@@ -10,6 +10,21 @@ All notable changes to the WoowTech Hermes Agent deployment package.
   Upstream marks that dashboard deprecated without a removal version.
 - Layer 8 (the 0.23.6 backport of the hermes-agent 1.0.1 Dashboard fix) and `docker/patches/` are
   removed: v1.1.2 contains the fix. `tests/runtime-release-contract.sh` now checks that it stays gone.
+- **Security: PyAV 18.1.1 -> 19.1.0, so its bundled FFmpeg libraries move from 8.1.3 to 9.1** (same
+  change as the HA add-on 0.1.25 draft `6388f41` and the Podman image). The v1.1.2 base brings PyAV
+  18.1.1 for local speech-to-text (faster-whisper, the `stt` provider `local`, used when no provider is
+  set and Hermes is not signed in to Nous); its FFmpeg 8.1.3 has 15 Critical/High vulnerabilities fixed
+  in 9.1 (found by the HA Store upgrade check on the same base; CVE-2026-135736 and CVE-2026-135743
+  Critical). New Layer 5b in `docker/Dockerfile.hermes-agent`: `docker/deps/av.txt` pins the wheel by
+  sha256 for both architectures image.yml builds (amd64 and arm64; both bundle FFmpeg 9.1), uv installs
+  it into the venv, removes the 18.1.1 copy unpacked in upstream's uv cache and proves one PyAV and one
+  libavcodec are left. `docker/patches/faster-whisper-av19.py` (byte-for-byte from the add-on, sha256
+  `7b697afd…`) applies faster-whisper's merged, unreleased fix #1495 (PyAV 19 dropped
+  `metadata_errors`), and the build decodes an Opus sample through `faster_whisper.audio.decode_audio`.
+  `tests/runtime-image-contract.py` re-checks PyAV 19.1.0, FFmpeg 9.1 and the decode as uid 1000 in the
+  pinned image; `tests/runtime-release-contract.sh` checks the pins, the patch hash and the build steps
+  without an image. The `ffmpeg`/`ffprobe` commands (upstream's static 9.0.1) are not changed. Drop both
+  files once the base ships PyAV >= 19.1 with a fixed faster-whisper.
 - New `hermes.firstStartDefaults` (on by default): a cont-init script
   (`files/first-start/06-woow-1x-defaults`, from an immutable content-named ConfigMap) writes, once and
   only where `config.yaml` has no value, `display.prompt_suggestions: false`, `cron.proactive: false`,
